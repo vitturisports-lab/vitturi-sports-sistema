@@ -2708,7 +2708,7 @@ async function gerarRelatorioInterno(){
  if(!start||!end)return;
  // Consultas independentes iniciadas juntas para reduzir a espera do relatório.
  const [p,cp,vendasPagasResp,pr,wh,g]=await Promise.all([
-   sb.from('Pagamentos').select('*').gte('data_pagamento',start).lte('data_pagamento',end).order('data_pagamento',{ascending:false}),
+   sb.from('Pagamentos').select('*').or(`and(data_pagamento.gte.${start},data_pagamento.lte.${end}),and(tipo.ilike.venda,status_recebimento.eq.Recebido,data_recebimento.gte.${start},data_recebimento.lte.${end})`).order('data_pagamento',{ascending:false}),
    sb.from('compras_estoque').select('total_compra').gte('data_compra',start).lte('data_compra',end),
    sb.from('Pagamentos').select('id,aluno_codigo,valor_total,data_pagamento,data_recebimento,status_recebimento,tipo').ilike('tipo','venda').lte('data_pagamento',end),
    sb.from('parcelas_credito').select('*').gte('data_prevista',start).lte('data_prevista',end).order('data_prevista'),
@@ -2718,7 +2718,8 @@ async function gerarRelatorioInterno(){
  if(p.error){document.getElementById('rFiltroInfo').textContent='Erro ao consultar pagamentos: '+p.error.message;return}
  const busca=document.getElementById('rAlunoBusca').value.trim().toLocaleLowerCase('pt-BR');
  const codigos=busca?new Set(alunos.filter(a=>String(a.codigo).toLocaleLowerCase('pt-BR').includes(busca)||String(a.nome||'').toLocaleLowerCase('pt-BR').includes(busca)).map(a=>String(a.codigo))):null;
- const payments=(p.data||[]).filter(x=>!busca||codigos.has(String(x.aluno_codigo))||String(x.aluno_codigo).toLocaleLowerCase('pt-BR').includes(busca));
+ const dataRelatorio=x=>String(x.tipo||'').trim().toLowerCase()==='venda'&&x.status_recebimento==='Recebido'&&x.data_recebimento?x.data_recebimento:x.data_pagamento;
+ const payments=(p.data||[]).filter(x=>dataRelatorio(x)>=start&&dataRelatorio(x)<=end).filter(x=>!busca||codigos.has(String(x.aluno_codigo))||String(x.aluno_codigo).toLocaleLowerCase('pt-BR').includes(busca));
  // A contagem será atualizada depois de consultar as parcelas por vencimento.
  // O status permanece estável enquanto o relatório é calculado.
  let ids=payments.map(x=>x.id);let forms=ids.length?(await sb.from('pagamento_formas').select('*').in('pagamento_id',ids)).data||[]:[];
@@ -2852,7 +2853,7 @@ async function gerarRelatorioInterno(){
      ? `<button type="button" class="secondary" onclick="gerenciarLancamentoAgrupado(${Number(x.id)},${Number(matricula.id)},'editar')">Editar</button> <button type="button" class="danger" onclick="gerenciarLancamentoAgrupado(${Number(x.id)},${Number(matricula.id)},'excluir')">Excluir</button>`
      : `<button type="button" class="secondary" onclick="visualizarAcaoPagamento(${Number(x.id)},'editar')">Editar</button> <button type="button" class="danger" onclick="visualizarAcaoPagamento(${Number(x.id)},'excluir')">Excluir</button>`;
    const pagamentoTexto=x.status_recebimento==='Pendente'?(x.tipo==='Taxa de matrícula'?'<strong>Incluída nas parcelas do cartão</strong>':'<strong>Pendente — vence '+dataBR(x.data_vencimento)+'</strong>'):formaTexto;
-   return {data:x.data_pagamento,html:`<tr><td>${dataBR(x.data_pagamento)}</td><td>${esc(x.aluno_codigo)} — ${nomeAluno(x.aluno_codigo)}</td><td>${esc(tipoBR(x.tipo))}</td><td>${descricao}</td><td>${money(valorExibido)}</td><td>${pagamentoTexto}</td><td>Única</td><td>${acoes}</td></tr>`};
+   return {data:dataRelatorio(x),html:`<tr><td>${dataBR(dataRelatorio(x))}</td><td>${esc(x.aluno_codigo)} — ${nomeAluno(x.aluno_codigo)}</td><td>${esc(tipoBR(x.tipo))}</td><td>${descricao}</td><td>${money(valorExibido)}</td><td>${pagamentoTexto}</td><td>Única</td><td>${acoes}</td></tr>`};
  });
  const parcelasLancadas=parcelasVisiveis.filter(x=>x.data_prevista<=limiteParcelas);
  const mensagemFiltroFinal=busca?`${linhasOriginais.length+parcelasLancadas.length} lançamento(s) encontrado(s) para a pesquisa neste período (${linhasOriginais.length} pagamento(s) à vista e ${parcelasLancadas.length} parcela(s) por vencimento).`:'Exibindo pagamentos e parcelas vencidas de todos os alunos no período.';
