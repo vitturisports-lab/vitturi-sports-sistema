@@ -1945,8 +1945,8 @@ async function updateDashboard(){
  document.getElementById('painelMesNome').textContent=meses[Number(mes.slice(5,7))-1].replace(/^./,c=>c.toUpperCase())+' / '+mes.slice(0,4);
  document.getElementById('painelWellHubReferencia').textContent='Referente aos check-ins de '+mesNome(anterior);
  const [pagMes,pagRecebidos,whMes,whAnterior,checks]=await Promise.all([
-  sb.from('Pagamentos').select('tipo,descricao,valor_total,taxa_matricula_valor,data_pagamento,data_recebimento,status_recebimento').gte('data_pagamento',inicio).lt('data_pagamento',fim),
-  sb.from('Pagamentos').select('tipo,descricao,valor_total,taxa_matricula_valor,data_pagamento,data_recebimento,status_recebimento').gte('data_recebimento',inicio).lt('data_recebimento',fim),
+  sb.from('Pagamentos').select('id,tipo,descricao,valor_total,taxa_matricula_valor,data_pagamento,data_recebimento,status_recebimento').gte('data_pagamento',inicio).lt('data_pagamento',fim),
+  sb.from('Pagamentos').select('id,tipo,descricao,valor_total,taxa_matricula_valor,data_pagamento,data_recebimento,status_recebimento').gte('data_recebimento',inicio).lt('data_recebimento',fim),
   sb.from('Repasses_WellHub').select('valor_recebido,data_recebimento,status').eq('status','Recebido').gte('data_recebimento',inicio).lt('data_recebimento',fim),
   sb.from('Repasses_WellHub').select('valor_previsto,valor_recebido,data_recebimento,status').eq('competencia',anterior).maybeSingle(),
   sb.from('gympass_checkins').select('valor').gte('data_checkin',anterior+'-01').lt('data_checkin',inicio)
@@ -2006,6 +2006,60 @@ async function updateDashboard(){
   const dia=dataEfetivaPainel(p);
   if(dia===diaConsulta)movimentosDia.set(String(p.id),{...p,dia});
  }
+ // Parcelas entram no caixa na data prevista, sem contar o contrato integral.
+ const normalizaPainel=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+ const fontes=[...(pagMes.data||[]),...(pagRecebidos.data||[]),...(diaPorPagamento.data||[]),...(diaPorRecebimento.data||[])];
+ const origens=new Map(fontes.map(p=>[String(p.id),p]));
+ const vinculados=new Set(), parcelasPainel=new Map();
+ try{
+  async function todasPainel(criar){
+   const rows=[];
+   for(let offset=0;;offset+=1000){
+    const r=await criar().range(offset,offset+999);
+    if(r.error)throw r.error;
+    rows.push(...(r.data||[]));if((r.data||[]).length<1000)return rows;
+   }
+  }
+  const campos='id,pagamento_id,numero_parcela,total_parcelas,valor,data_prevista';
+  const ids=[...origens.values()].filter(p=>normalizaPainel(p.tipo)==='mensalidade').map(p=>p.id);
+  for(let i=0;i<ids.length;i+=50){
+   const lote=ids.slice(i,i+50);
+   const [pcs,formas]=await Promise.all([
+    todasPainel(()=>sb.from('parcelas_credito').select(campos).in('pagamento_id',lote).order('id')),
+    todasPainel(()=>sb.from('pagamento_formas').select('id,pagamento_id,forma_pagamento,valor').in('pagamento_id',lote).order('id'))
+   ]);
+   for(const pc of pcs){vinculados.add(String(pc.pagamento_id));parcelasPainel.set(String(pc.id),pc);}
+   // Mesma recuperação da primeira parcela ausente usada em Lançamentos.
+   for(const id of lote){
+    const pg=origens.get(String(id)), ps=pcs.filter(x=>String(x.pagamento_id)===String(id));
+    const fs=formas.filter(f=>String(f.pagamento_id)===String(id)&&normalizaPainel(f.forma_pagamento)==='credito parcelado');
+    if(fs.length)vinculados.add(String(id));
+    if(ps.some(x=>Number(x.numero_parcela)===1)||fs.length!==1)continue;
+    const segunda=ps.find(x=>Number(x.numero_parcela)===2), n=Number(segunda?.total_parcelas), cents=Math.round(Number(fs[0].valor)*100);
+    if(!segunda||n<2||!Number.isSafeInteger(cents)||cents<=0||segunda.data_prevista!==addMonthsISO(pg.data_pagamento,1))continue;
+    parcelasPainel.set('virtual:'+id,{pagamento_id:id,numero_parcela:1,total_parcelas:n,valor:(Math.floor(cents/n)+(cents%n>0?1:0))/100,data_prevista:pg.data_pagamento});
+   }
+  }
+  const consultas=[()=>sb.from('parcelas_credito').select(campos).gte('data_prevista',inicio).lt('data_prevista',fim).order('id')];
+  if(diaConsulta.slice(0,7)!==mes)consultas.push(()=>sb.from('parcelas_credito').select(campos).eq('data_prevista',diaConsulta).order('id'));
+  for(const consulta of consultas)for(const pc of await todasPainel(consulta)){parcelasPainel.set(String(pc.id),pc);vinculados.add(String(pc.pagamento_id));}
+  const faltantes=[...new Set([...parcelasPainel.values()].map(pc=>pc.pagamento_id))].filter(id=>!origens.has(String(id)));
+  for(let i=0;i<faltantes.length;i+=100){
+   const r=await sb.from('Pagamentos').select('id,tipo,taxa_matricula_valor').in('id',faltantes.slice(i,i+100));if(r.error)throw r.error;
+   for(const pg of r.data||[])origens.set(String(pg.id),pg);
+  }
+  pagamentos=recebidos.filter(p=>!vinculados.has(String(p.id)));
+  for(const id of vinculados)movimentosDia.delete(id);
+  for(const [id,pc] of parcelasPainel){
+   const dia=pc.data_prevista;if(!dia||dia>hoje)continue;
+   const pg=origens.get(String(pc.pagamento_id));if(!pg)throw Error('Pagamento de origem da parcela não encontrado');
+   const n=Number(pc.total_parcelas), k=Number(pc.numero_parcela), cents=Math.round(Number(pg.taxa_matricula_valor||0)*100), valor=Number(pc.valor||0);
+   const taxa=n>0&&k>=1&&k<=n?Math.min(valor,(Math.floor(cents/n)+(k<=cents%n?1:0))/100):0;
+   const item={tipo:'mensalidade',valor_total:valor,taxa_matricula_valor:taxa,dia};
+   if(dia>=inicio&&dia<fim)pagamentos.push(item);
+   if(dia===diaConsulta)movimentosDia.set('parcela:'+id,item);
+  }
+ }catch(e){document.getElementById('painelErro').textContent='Não foi possível conferir as parcelas: '+e.message;return;}
  function calcular(dia){
   const lista=dia?[...movimentosDia.values()]:pagamentos;
   const soma=f=>lista.filter(f).reduce((n,p)=>n+Number(p.valor_total||0),0);
