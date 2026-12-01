@@ -346,7 +346,18 @@ body:has(> #student9){display:block!important;margin:0!important;padding:12px!im
 #treinos #trResults,#treinos .trSearchResults{max-width:620px;margin-top:6px;border-radius:8px;overflow:auto;max-height:230px;background:#fff}
 #treinos #trResults button,#treinos #trEditor .trSearchResults button{display:block;width:100%;max-width:none;text-align:left;margin:0!important;padding:10px 12px;border:0;border-bottom:1px solid #eee;border-radius:0;background:#fff;color:#222}
 #treinos #trResults button:hover,#treinos #trEditor .trSearchResults button:hover{background:#edf3f9}
-</style></head>
+</style><style id="trLibrarySpacing15A">
+#treinos #trLibrary #trExNew { margin-bottom:24px; }
+#treinos #trLibrary > label.trStudentSearch { display:block; margin:0 0 24px; }
+#treinos #trLibrary > label.trStudentSearch input { margin-top:8px; }
+#treinos #trLibrary #trEx { padding:24px; margin:0 0 24px; }
+#treinos #trLibrary #trEx h4 { margin:0 0 24px; }
+#treinos #trLibrary #trEx > label { display:block; margin:0 0 20px; }
+#treinos #trLibrary #trEx > label > input:not([type=checkbox]), #treinos #trLibrary #trEx > label > textarea { display:block; margin-top:7px; }
+#treinos #trLibrary #trEx > button { margin-top:8px; margin-right:8px; }
+@media(max-width:600px){ #treinos #trLibrary #trEx { padding:16px; } }
+</style>
+</head>
 <body>
 <div id="boasVindas" role="dialog" aria-modal="true" aria-labelledby="bvTitulo">
   <div class="bv-image-stage">
