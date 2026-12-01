@@ -429,11 +429,12 @@ body>header>div{color:#d21e32!important;font-size:17px!important;font-weight:700
 <button onclick="aba('extrato',this)">Extrato do Aluno</button>
 <button onclick="aba('admin',this)">WellHub</button>
 <button onclick="aba('rendaExtra',this)">Renda Extra</button>
-<button onclick="aba('professores',this)">Professores</button> <button onclick="aba('configuracoes',this)">Administração</button>
+<button onclick="aba('professores',this)">Professores</button> <button onclick="aba('treinos',this);trLoad()">Treinos</button> <button onclick="aba('configuracoes',this)">Administração</button>
 <button class="vs-sair-menu" onclick="logout()">Sair</button>
 </nav>
 <main>
 
+<section class="tab" id="treinos"><h2>Treinos</h2><p id="trMsg" role="status"></p><h3>Biblioteca de exercícios</h3><form id="trEx"><label>Nome <input name="nome" required></label><label>Grupos musculares primários <input name="grupos" placeholder="Separados por vírgula"></label><label>Equipamento <input name="equipamento"></label><label>Instruções <textarea name="instrucoes"></textarea></label><button type="submit">Cadastrar exercício</button></form><div id="trLib"></div><hr><h3>Criar novo treino</h3><form id="trFicha"><label>Aluno <select name="aluno" required id="trAluno"></select></label><label>Objetivo <input name="objetivo"></label><label>Início <input type="date" name="inicio"></label><label>Troca prevista <input type="date" name="troca"></label><label>Frequência semanal <input type="number" min="1" name="freq"></label><label>Instruções gerais <textarea name="instrucoes"></textarea></label><button type="submit">Salvar rascunho</button></form><h3>Fichas cadastradas</h3><div id="trList"></div></section>
 <section class="tab active" id="inicio">
 <div class="vs-home-heading"><h2>Início</h2><p class="muted">Resumo da movimentação e avisos da academia</p></div>
 <div class="vs-home-top">
@@ -4007,5 +4008,11 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&overlay){cl
 #inicio #painelDiaExtras > div > span, #inicio #painelMesExtras > div > span {min-width:0;overflow-wrap:anywhere;}
 #inicio #painelDiaExtras > div > b, #inicio #painelMesExtras > div > b {margin-left:auto;white-space:nowrap;text-align:right;}
 </style>
-</body>
+<script>
+(()=>{const el=id=>document.getElementById(id); const msg=t=>el('trMsg').textContent=t; const list=(id,rows,format)=>{const root=el(id);root.replaceChildren();for(const r of rows){const p=document.createElement('p');p.textContent=format(r);root.append(p);}if(!rows.length)root.textContent='Nenhum registro.';};
+window.trLoad=async()=>{try{if(!sb||!user)throw Error('Entre como administrador.');const sel=el('trAluno');sel.replaceChildren(new Option('Selecione o aluno',''));for(const a of alunos.filter(a=>a.tipo_pessoa==='Aluno').sort((a,b)=>String(a.nome).localeCompare(String(b.nome))))sel.add(new Option(a.codigo+' — '+a.nome,a.codigo));const [e,f]=await Promise.all([sb.from('treinos_exercicios').select('nome,equipamento').order('nome').limit(1000),sb.from('treinos_fichas').select('aluno_codigo,titulo,status,objetivo').order('criado_em',{ascending:false}).limit(1000)]);if(e.error)throw e.error;if(f.error)throw f.error;list('trLib',e.data,r=>r.nome+(r.equipamento?' — '+r.equipamento:''));list('trList',f.data,r=>[r.aluno_codigo,r.titulo,r.objetivo,r.status].filter(Boolean).join(' — '));}catch(e){msg(e.message||String(e));}};
+function bind(id,table,build){el(id).addEventListener('submit',async ev=>{ev.preventDefault();const form=ev.currentTarget,b=form.querySelector('button');b.disabled=true;try{const d=new FormData(form);const {error}=await sb.from(table).insert(build(d));if(error)throw error;form.reset();await trLoad();msg('Registro salvo.');}catch(e){msg(e.message||String(e));}finally{b.disabled=false;}});}
+bind('trEx','treinos_exercicios',d=>({nome:d.get('nome').trim(),grupos_primarios:d.get('grupos').split(',').map(x=>x.trim()).filter(Boolean),equipamento:d.get('equipamento')||null,instrucoes:d.get('instrucoes')||null}));
+bind('trFicha','treinos_fichas',d=>({aluno_codigo:d.get('aluno'),objetivo:d.get('objetivo')||null,inicio:d.get('inicio')||null,troca_prevista:d.get('troca')||null,frequencia_semanal:Number(d.get('freq'))||null,instrucoes:d.get('instrucoes')||null,status:'rascunho'}));})();
+</script></body>
 </html>
