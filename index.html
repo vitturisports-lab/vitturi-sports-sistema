@@ -651,7 +651,7 @@ body:has(> #student9){display:block!important;margin:0!important;padding:12px!im
 <div class="grid2"><div><label for="whMes">Competência (mês dos check-ins)</label><input id="whMes" onchange="carregarWellHub()" type="month" class="hidden"/><div class="vs-mes-calendario vs-mes-outro" data-month-input="whMes"><div class="vs-mes-ano"><button type="button" class="secondary" data-step="-1" aria-label="Ano anterior">‹</button><strong data-year></strong><button type="button" class="secondary" data-step="1" aria-label="Próximo ano">›</button></div><div class="vs-mes-grade" data-month-grid></div></div></div><div><label>Valor previsto pelos check-ins</label><div class="result"><b id="whPrevisto">R$ 0,00</b><div id="whQuantidade" class="muted"></div></div></div></div>
 <div id="whEstado" class="status" aria-live="polite">Selecione uma competência para consultar.</div>
 <div id="whPendente" class="hidden"><div class="grid2"><div><label for="whValorRecebido">Valor efetivamente recebido</label><input type="number" min="0" step="0.01" id="whValorRecebido"></div><div><label for="whDataRecebimento">Data real do depósito</label><input type="date" id="whDataRecebimento"></div></div><p class="muted">A diferença entre o valor recebido e o previsto será registrada automaticamente. A confirmação exige sua senha.</p><button class="primary" id="whConfirmarBtn" onclick="confirmarRepasseWellHub()">MARCAR COMO RECEBIDO</button></div>
-<h3>Histórico de repasses</h3><div style="overflow:auto"><table><thead><tr><th>Competência</th><th>Previsto</th><th>Recebido</th><th>Diferença</th><th>Data do depósito</th><th>Status</th></tr></thead><tbody id="whHistorico"><tr><td colspan="6">Carregando...</td></tr></tbody></table></div>
+<h3>Histórico de repasses</h3><div style="overflow:auto"><table><thead><tr><th>Competência</th><th>Previsto</th><th>Recebido</th><th>Diferença</th><th>Data do depósito</th><th>Status</th><th>Forma</th><th>Ações</th></tr></thead><tbody id="whHistorico"><tr><td colspan="8">Carregando...</td></tr></tbody></table></div>
 </div></section>
 
 
@@ -1916,7 +1916,7 @@ async function carregarWellHub(){
  document.getElementById('whQuantidade').textContent=quantidade+' check-in(s) na competência';
  whRegistroAtual=rep.data||null;
  const h=hist.data||[];
- document.getElementById('whHistorico').innerHTML=h.length?h.map(r=>`<tr><td>${esc(formatarCompetenciaWellHub(r.competencia))}</td><td>${money(r.valor_previsto)}</td><td>${r.status==='Recebido'?money(r.valor_recebido):'—'}</td><td>${r.status==='Recebido'?money(r.diferenca_valor):'—'}</td><td>${dataBR(r.data_recebimento)}</td><td>${esc(r.status)}</td></tr>`).join(''):'<tr><td colspan="6">Nenhum repasse registrado.</td></tr>';
+ document.getElementById('whHistorico').innerHTML=h.length?h.map(r=>`<tr><td>${esc(formatarCompetenciaWellHub(r.competencia))}</td><td>${money(r.valor_previsto)}</td><td>${r.status==='Recebido'?money(r.valor_recebido):'—'}</td><td>${r.status==='Recebido'?money(r.diferenca_valor):'—'}</td><td>${dataBR(r.data_recebimento)}</td><td>${esc(r.status)}</td><td>${esc(formaBR(r.forma_pagamento)||'—')}</td><td>${r.status==='Recebido'?whAcoes(r):'—'}</td></tr>`).join(''):'<tr><td colspan="8">Nenhum repasse registrado.</td></tr>';
  if(whRegistroAtual?.status==='Recebido'){
   estado.textContent='Recebido em '+dataBR(whRegistroAtual.data_recebimento)+': '+money(whRegistroAtual.valor_recebido)+' | Previsto registrado: '+money(whRegistroAtual.valor_previsto)+' | Diferença: '+money(whRegistroAtual.diferenca_valor)+'.';
   return;
@@ -1941,6 +1941,27 @@ async function excluirCheckinWellHub(id){
  alert('Check-in excluído. A contagem e a previsão mensal foram recalculadas.');
 }
 
+const whFormas=['Dinheiro','Pix (Academia)','Pix (Eliane)','Pix (Stéfano)','Débito','Crédito'];
+function whEscolherForma(atual){
+ const i=whFormas.indexOf(formaBR(atual));
+ const v=prompt('Forma de pagamento:\n'+whFormas.map((f,j)=>(j+1)+' — '+f).join('\n'),i>=0?String(i+1):'2');
+ if(v===null)return null;const f=whFormas[Number(v)-1];if(!f)alert('Forma inválida.');return f||null;
+}
+function whAcoes(x){return `<button type="button" class="secondary" onclick="whAlterar(${Number(x.id)},false)">Editar</button> <button type="button" class="danger" onclick="whAlterar(${Number(x.id)},true)">Excluir</button>`;}
+let whAlterando=false;
+async function whAlterar(id,excluir){
+ if(whAlterando||!Number.isSafeInteger(id)||id<=0)return;whAlterando=true;
+ try{
+ const q=await sb.from('Repasses_WellHub').select('*').eq('id',id).maybeSingle();if(q.error||!q.data||q.data.status!=='Recebido')throw Error(q.error?.message||'Repasse não encontrado.');const x=q.data;
+ let args={p_id:id};
+ if(!excluir){const v=prompt('Valor recebido:',String(x.valor_recebido).replace('.',','));if(v===null)return;const valor=Number(v.replace(',','.'));if(!v.trim()||!Number.isFinite(valor)||valor<0)throw Error('Valor inválido.');
+ const d=prompt('Data do recebimento:',dataBR(x.data_recebimento));if(d===null)return;const m=d.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);if(!m)throw Error('Data inválida.');const data=m[3]+'-'+m[2]+'-'+m[1];const dt=new Date(data+'T12:00:00Z');if(!Number.isFinite(dt.getTime())||dt.toISOString().slice(0,10)!==data)throw Error('Data inválida.');const forma=whEscolherForma(x.forma_pagamento);if(!forma)return;args={...args,p_valor_recebido:Math.round(valor*100)/100,p_data_recebimento:data,p_forma_pagamento:forma};}
+ if(!confirm((excluir?'Excluir recebimento e retornar à situação pendente, preservando os check-ins?':'Salvar alterações: '+money(args.p_valor_recebido)+' em '+dataBR(args.p_data_recebimento)+' por '+args.p_forma_pagamento+'?')+'\nCompetência: '+x.competencia))return;
+ if(!await confirmarSenhaAdministrador())return;
+ const r=await sb.rpc(excluir?'vitturi_excluir_repasse_wellhub':'vitturi_editar_repasse_wellhub',args);if(r.error)throw Error(r.error.message);
+ await carregarWellHub();await updateDashboard();if(document.getElementById('relatorios').classList.contains('active'))await gerarRelatorio();alert('Repasse atualizado.');
+ }catch(e){alert(e.message)}finally{whAlterando=false}
+}
 async function confirmarRepasseWellHub(){
  const mes=whCompetenciaAtual(),valorTexto=document.getElementById('whValorRecebido').value.trim(),data=document.getElementById('whDataRecebimento').value;
  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)){alert('Selecione a competência.');return}
@@ -1948,11 +1969,12 @@ async function confirmarRepasseWellHub(){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(data)||new Date(data+'T12:00:00').toISOString().slice(0,10)!==data){alert('Informe uma data de depósito válida.');return}
  if(whRegistroAtual?.status==='Recebido'){alert('Esta competência já está marcada como recebida.');return}
  const valor=Math.round(Number(valorTexto)*100)/100;
- if(!confirm('Confirmar depósito WellHub de '+money(valor)+' em '+dataBR(data)+' referente a '+mes+'?'))return;
+ const forma=whEscolherForma();if(!forma)return;
+ if(!confirm('Confirmar depósito WellHub de '+money(valor)+' em '+dataBR(data)+' referente a '+mes+' por '+forma+'?'))return;
  if(!await confirmarSenhaAdministrador())return;
  const botao=document.getElementById('whConfirmarBtn');botao.disabled=true;
  try{
-   const r=await sb.rpc('vitturi_confirmar_repasse_wellhub',{p_competencia:mes,p_valor_recebido:valor,p_data_recebimento:data});
+   const r=await sb.rpc('vitturi_confirmar_repasse_wellhub',{p_competencia:mes,p_valor_recebido:valor,p_data_recebimento:data,p_forma_pagamento:forma});
    if(r.error)throw Error(r.error.message);
 await carregarWellHub();await updateDashboard();
   if(document.getElementById('relatorios').classList.contains('active'))await gerarRelatorio();
@@ -2099,7 +2121,9 @@ async function updateDashboard(){
  }
  const wellhub=(whMes.data||[]).filter(r=>r.status==='Recebido');
  const whTotal=wellhub.reduce((n,r)=>n+Number(r.valor_recebido||0),0);
- const whDia=wellhub.filter(r=>r.data_recebimento===diaConsulta).reduce((n,r)=>n+Number(r.valor_recebido||0),0);
+ const whDiaResp=diaConsulta.slice(0,7)===mes?{data:wellhub.filter(r=>r.data_recebimento===diaConsulta)}:await sb.from('Repasses_WellHub').select('valor_recebido').eq('status','Recebido').eq('data_recebimento',diaConsulta);
+ if(whDiaResp.error){document.getElementById('painelErro').textContent='Não foi possível consultar o repasse WellHub do dia.';return;}
+ const whDia=(whDiaResp.data||[]).reduce((n,r)=>n+Number(r.valor_recebido||0),0);
  function mostrar(prefixo,dia,wh){
   const t=calcular(dia);
   for(const [chave,valor] of Object.entries({Mens:t.mensal,Taxa:t.taxa,Vendas:t.vendas,Aval:t.aval}))document.getElementById(prefixo+chave).textContent=money(valor);
@@ -2169,7 +2193,9 @@ function vsAnivDataLocal(iso){
 }
 function vsAnivLimite45(hoje){const d=new Date(hoje.getFullYear(),hoje.getMonth(),hoje.getDate());d.setDate(d.getDate()-45);return d;}
 function vsAnivElegivel(a,ultimos,limite){
- if(String(a.tipo_pessoa||'Aluno').toLowerCase()!=='aluno')return false;
+ const tipo=String(a.tipo_pessoa||'Aluno').trim().toLowerCase();
+ if(tipo==='professor')return String(a.status||'').trim().toLowerCase()==='ativo';
+ if(tipo!=='aluno')return false;
  if(ehAlunoWellHub(a)){
   const d=vsAnivDataLocal(ultimos.get(String(a.codigo)));
   return !!d&&d>=limite;
@@ -2224,7 +2250,7 @@ async function vsRenderAniversariantes(){
   vsAnivGuardarHistorico({chave,codigos:[...conjunto]});
   vsAnivSelecionados=encontrados;
   lista.innerHTML=encontrados.length?encontrados.map(a=>'<tr><td>'+vsEsc(String(a.data_nascimento).slice(8,10))+'</td><td>'+vsEsc(a.nome)+'</td></tr>').join(''):'<tr><td colspan="2">Nenhum aniversariante ativo neste mês.</td></tr>';
-  aviso.textContent=vsAnivAvisoNovo||'Alunos com plano dentro da tolerância de 45 dias ou check-in WellHub nos últimos 45 dias.';
+  aviso.textContent=vsAnivAvisoNovo||'Professores ativos e alunos com plano dentro da tolerância de 45 dias ou check-in WellHub nos últimos 45 dias.';
   aviso.classList.toggle('warn',!!vsAnivAvisoNovo);
   botao.disabled=!encontrados.length;
   botao.title=encontrados.length?'Imprimir cartaz dos aniversariantes ativos':'Nenhum aniversariante ativo para imprimir';
@@ -2246,23 +2272,32 @@ function vsImprimirAniversariantes(){
  janela.document.open();janela.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Aniversariantes — Vitturi Sports</title><style>
  @page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;background:#e9edf4;font-family:Arial,sans-serif}
  .acoes{text-align:center;padding:12px;background:#fff}.acoes button{padding:10px 22px;background:#104d9d;color:white;border:0;border-radius:8px;cursor:pointer}
- .cartaz{position:relative;width:210mm;height:297mm;margin:auto;background:white url('${fundo}') center/100% 100% no-repeat;overflow:hidden}
- .mes{position:absolute;top:39.7%;left:26%;width:48%;height:5.6%;display:flex;align-items:center;justify-content:center;background:linear-gradient(#e90012,#c9000d);color:white;font-weight:900;font-size:clamp(22px,5vw,43px);text-transform:capitalize}
+ .cartaz{position:relative;width:210mm;height:297mm;margin:auto;background:white;overflow:hidden}
+ .cartaz:before,.cartaz:after{content:"";position:absolute;left:0;width:100%;background-image:url('${fundo}');background-repeat:no-repeat;pointer-events:none}.cartaz:before{top:0;height:40.3%;background-size:100% 252mm;background-position:center top}.cartaz:after{bottom:0;height:20.5%;background-size:100% auto;background-position:center bottom}
+ .mes{position:absolute;z-index:1;top:33.8%;left:26%;width:48%;height:5.1%;display:flex;align-items:center;justify-content:center;background:linear-gradient(#e90012,#c9000d);color:white;font-weight:900;font-size:30pt;text-transform:capitalize}
  /* A tabela inteira é redesenhada sobre a área do exemplo, sem textos impressos ao fundo. */
- .lista{position:absolute;top:48.5%;left:4.2%;width:91.6%;height:29%;background:#fff;border:2.5px solid #073b9a;border-radius:25px;overflow:hidden;padding:6px 9px 10px}
+ .lista{position:absolute;top:41%;left:4.2%;width:91.6%;height:38.3%;z-index:1;background:#fff;border:2.5px solid #073b9a;border-radius:25px;overflow:hidden;padding:9px 10px 10px}
  table{border-collapse:collapse;width:100%;table-layout:fixed}
- thead tr{background:#073b91} th{background:transparent;color:white;text-align:left;font-size:clamp(16px,3vw,30px);padding:7px 12px;border:0}
- th:first-child{width:27%;text-align:center;border-radius:12px 0 0 6px}th:last-child{border-radius:0 12px 6px 0}
- td{font-size:clamp(12px,2.6vw,24px);padding:7px 10px;border-bottom:1px solid #174ba3;color:#080808;line-height:1.2;background:white}
- td:first-child{width:27%;font-weight:800;text-align:center}td:nth-child(2){overflow-wrap:anywhere}
- tbody tr:last-child td{border-bottom:0}
- @media print{body{background:white;-webkit-print-color-adjust:exact;print-color-adjust:exact}.acoes{display:none}.cartaz{margin:0;width:210mm;height:297mm}.mes{font-size:32pt}th{font-size:21pt}td{font-size:16pt}}
+ thead tr{background:#073b91} th{background:transparent;color:white;text-align:left;font-size:var(--head,21pt);padding:7px 10px;border:0}
+ th:first-child{width:19%;text-align:center;border-radius:12px 0 0 6px}th:last-child{border-radius:0 12px 6px 0}
+ td{font-size:var(--font,16pt);padding:var(--pad,7px) 10px;border-bottom:1px solid #174ba3;color:#080808;line-height:1.15;background:white}
+ td:first-child{width:19%;font-weight:800;text-align:center}td:nth-child(2){overflow-wrap:anywhere}
+ tbody tr:first-child td{padding-top:9px} tbody tr:last-child td{border-bottom:0}
+ @media print{body{background:white;-webkit-print-color-adjust:exact;print-color-adjust:exact}.acoes{display:none}.cartaz{margin:0;width:210mm;height:297mm}.mes{font-size:30pt}.cartaz:not(:last-child){break-after:page;page-break-after:always}}
  </style>
-</head><body><div class="acoes"><button onclick="window.print()">Imprimir cartaz</button></div><div class="cartaz"><div class="mes">${vsEsc(mes)}</div><div class="lista"><table><thead><tr><th>Dia</th><th>Aluno</th></tr></thead><tbody>${nomes}</tbody></table></div></div>
+</head><body><div class="acoes"><button onclick="window.print()">Imprimir cartaz</button></div><div class="cartaz"><div class="mes">${vsEsc(mes)}</div><div class="lista"><table><thead><tr><th>Dia</th><th>Nome</th></tr></thead><tbody>${nomes}</tbody></table></div></div>
 
 
 
 </body></html>`);janela.document.close();
+ const doc=janela.document,cartaz=doc.querySelector('.cartaz'),area=cartaz.querySelector('.lista'),tabela=area.querySelector('table'),corpo=tabela.tBodies[0];
+ const cabe=()=>tabela.getBoundingClientRect().height<=area.clientHeight-19;
+ for(let tamanho=18;tamanho>=9;tamanho--){cartaz.style.setProperty('--font',tamanho+'pt');cartaz.style.setProperty('--head',Math.max(12,tamanho+2)+'pt');cartaz.style.setProperty('--pad',Math.max(4,tamanho-10)+'px');if(cabe())break;}
+ if(!cabe()){
+  const linhas=Array.from(corpo.rows);corpo.replaceChildren();let pagina=cartaz,body=corpo;
+  for(const linha of linhas){body.appendChild(linha);const box=pagina.querySelector('.lista');if(body.rows.length>1&&box.querySelector('table').getBoundingClientRect().height>box.clientHeight-19){linha.remove();pagina=cartaz.cloneNode(true);body=pagina.querySelector('tbody');body.replaceChildren(linha);doc.body.appendChild(pagina);}}
+ }
+ for(const pagina of doc.querySelectorAll('.cartaz')){const lista=pagina.querySelector('.lista');lista.style.height='auto';}
  vsAnivAvisoNovo='';const aviso=document.getElementById('vsAnivAviso');if(aviso){aviso.textContent='Cartaz aberto para impressão.';aviso.classList.remove('warn')}
 }
 
@@ -2795,7 +2830,7 @@ async function gerarRelatorioInterno(){
    sb.from('compras_estoque').select('total_compra').gte('data_compra',start).lte('data_compra',end),
    sb.from('Pagamentos').select('id,aluno_codigo,valor_total,data_pagamento,data_recebimento,status_recebimento,tipo').ilike('tipo','venda').lte('data_pagamento',end),
    sb.from('parcelas_credito').select('*').gte('data_prevista',start).lte('data_prevista',end).order('data_prevista'),
-   sb.from('Repasses_WellHub').select('valor_recebido,data_recebimento').eq('status','Recebido').gte('data_recebimento',start).lte('data_recebimento',end),
+   sb.from('Repasses_WellHub').select('id,competencia,valor_recebido,data_recebimento,forma_pagamento').eq('status','Recebido').gte('data_recebimento',start).lte('data_recebimento',end),
    sb.from('gympass_checkins').select('*').gte('data_checkin',start).lte('data_checkin',end).order('data_checkin',{ascending:false})
  ]);
  if(p.error){document.getElementById('rFiltroInfo').textContent='Erro ao consultar pagamentos: '+p.error.message;return}
@@ -2828,7 +2863,7 @@ async function gerarRelatorioInterno(){
  const totalVendasRecebidas=vendasPagasPeriodo.reduce((s,pg)=>s+Number(pg.valor_total||0),0);
  document.getElementById('rCompras').textContent=cp.error?'Indisponível':money(compraTotal);
  document.getElementById('rCustoVendas').textContent=estoqueErro?'Indisponível':money(custoVendido);
- let meth={};forms.forEach(f=>meth[f.forma_pagamento]=(meth[f.forma_pagamento]||0)+Number(f.valor));document.getElementById('rMethods').innerHTML=Object.entries(meth).map(([k,v])=>`<div style="display:flex;justify-content:space-between;max-width:450px"><span>${esc(formaBR(k))}</span><b>${money(v)}</b></div>`).join('')||'Nenhum pagamento no período.';
+ let meth={};forms.forEach(f=>{const k=formaBR(f.forma_pagamento);meth[k]=(meth[k]||0)+Number(f.valor)});if(!busca&&!wh.error)for(const x of wh.data||[]){const k=formaBR(x.forma_pagamento)||'Não informada — WellHub';meth[k]=(meth[k]||0)+Number(x.valor_recebido||0);}document.getElementById('rMethods').innerHTML=Object.entries(meth).map(([k,v])=>`<div style="display:flex;justify-content:space-between;max-width:450px"><span>${esc(formaBR(k))}</span><b>${money(v)}</b></div>`).join('')||'Nenhum pagamento no período.';
  // Exibição por data prevista: parcelas vencidas/na data entram em Lançamentos;
  // parcelas futuras permanecem na Previsão. Nenhum registro é gravado no banco.
  const limiteParcelas=localDate();
@@ -2953,7 +2988,8 @@ async function gerarRelatorioInterno(){
     const parcelaTexto=`${Number(x.numero_parcela)}/${Number(x.total_parcelas)}`;
     return {data:x.data_prevista,html:`<tr><td>${dataBR(x.data_prevista)}</td><td>${esc(x.aluno_codigo)} — ${nomeAluno(x.aluno_codigo)}</td><td>Mensalidade</td><td>${esc(plano)}</td><td>${money(x.valor)}</td><td>Crédito parcelado</td><td>${parcelaTexto}</td><td><button type="button" class="secondary" onclick="editarPlanoParceladoSeguro(${Number(x.pagamento_id)})">Editar</button> <button type="button" class="danger" onclick="excluirPlanoParceladoSeguro(${Number(x.pagamento_id)})">Excluir</button></td></tr>`};
   });
- document.getElementById('rList').innerHTML=[...linhasOriginais,...linhasParceladas].sort((a,b)=>b.data.localeCompare(a.data)).map(x=>x.html).join('');
+ const linhasWellHub=busca||wh.error?[]:(wh.data||[]).map(x=>({data:x.data_recebimento,html:`<tr><td>${dataBR(x.data_recebimento)}</td><td>GymPass / WellHub</td><td>Repasse</td><td>${esc(formatarCompetenciaWellHub(x.competencia))}</td><td>${money(x.valor_recebido)}</td><td>${esc(formaBR(x.forma_pagamento)||'Não informada')}</td><td>Única</td><td>${whAcoes(x)}</td></tr>`}));
+ document.getElementById('rList').innerHTML=[...linhasOriginais,...linhasParceladas,...linhasWellHub].sort((a,b)=>b.data.localeCompare(a.data)).map(x=>x.html).join('');
  document.getElementById('rFiltroInfo').textContent=mensagemFiltroFinal;
  const parcelasFuturas=parcelasVisiveis.filter(x=>x.data_prevista>limiteParcelas);
  document.getElementById('rParcelasSummary').textContent=`${parcelasFuturas.length} parcela(s) programada(s) após ${dataBR(limiteParcelas)} — ${money(parcelasFuturas.reduce((s,x)=>s+Number(x.valor||0),0))}.`;
