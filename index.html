@@ -357,6 +357,7 @@ body:has(> #student9){display:block!important;margin:0!important;padding:12px!im
 #treinos #trLibrary #trEx > button { margin-top:8px; margin-right:8px; }
 @media(max-width:600px){ #treinos #trLibrary #trEx { padding:16px; } }
 </style>
+<link rel="manifest" href="manifest.json">
 </head>
 <body>
 <div id="boasVindas" role="dialog" aria-modal="true" aria-labelledby="bvTitulo">
@@ -4134,5 +4135,11 @@ if(ss.length){const p=add('div');p.className='prescricao9';for(const s of ss){ad
 function edit(r){editing=r?.id||null;form.reset();$('trExTitle').textContent=r?'Editar exercício':'Cadastrar exercício';for(const k of ['nome','equipamento','instrucoes','imagem_url','video_url','fonte_midia','licenca_midia'])form.elements[k].value=r?.[k]||'';form.elements.grupos.value=(r?.grupos_primarios||[]).join(', ');form.elements.secundarios.value=(r?.grupos_secundarios||[]).join(', ');form.elements.ativo.checked=r?.ativo!==false;form.hidden=false;preview();form.elements.nome.focus()}
 function render(){list.replaceChildren();const term=norm(search.value.trim());const filtered=rows.filter(r=>norm([r.nome,r.equipamento,...(r.grupos_primarios||[]),...(r.grupos_secundarios||[])].join(' ')).includes(term));if(!filtered.length)text('p','Nenhum exercício encontrado.',list);for(const r of filtered){const line=text('div','',list);line.className='trLibRow';image(line,r.imagem_url);const info=text('div','',line);info.className='trLibInfo';text('strong',r.nome,info);text('p',[r.equipamento,(r.grupos_primarios||[]).join(', '),r.ativo?'Ativo':'Inativo'].filter(Boolean).join(' • '),info);const b=text('button','Editar exercício',line);b.type='button';b.onclick=()=>edit(r)}}
 async function load(){try{let all=[];for(let offset=0;;offset+=500){const {data,error}=await sb.from('treinos_exercicios').select('*').order('nome').order('id').range(offset,offset+499);if(error)throw error;all.push(...data);if(data.length<500)break}rows=all;render()}catch(e){msg(e.message||String(e))}}search.oninput=render;$('trExNew').onclick=()=>edit(null);$('trExCancel').onclick=()=>{form.hidden=true;editing=null};form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector('[type=submit]');b.disabled=true;try{const d=new FormData(form),v=k=>String(d.get(k)||'').trim()||null,arr=k=>[...new Set((v(k)||'').split(',').map(x=>x.trim()).filter(Boolean))];const data={nome:v('nome'),grupos_primarios:arr('grupos'),grupos_secundarios:arr('secundarios'),equipamento:v('equipamento'),instrucoes:v('instrucoes'),imagem_url:v('imagem_url'),video_url:v('video_url'),fonte_midia:v('fonte_midia'),licenca_midia:v('licenca_midia'),ativo:form.elements.ativo.checked};if(!data.nome)throw Error('Informe o nome do exercício.');for(const k of ['imagem_url','video_url'])if(data[k]&&!safe(data[k]))throw Error('Use um endereço HTTPS válido para a mídia.');if((data.imagem_url||data.video_url)&&(!data.fonte_midia||!data.licenca_midia))throw Error('Informe a fonte e a licença ou autorização da mídia.');const result=await (editing?sb.from('treinos_exercicios').update(data).eq('id',editing).select('id').single():sb.from('treinos_exercicios').insert(data).select('id').single());if(result.error)throw result.error;form.hidden=true;editing=null;await load();msg('Exercício salvo.');setTimeout(()=>{if($('trMsg').textContent==='Exercício salvo.')msg('')},3000)}catch(e){msg(e.message||String(e))}finally{b.disabled=false}};document.querySelector('#treinos [data-tr=library]').addEventListener('click',()=>{form.hidden=true;editing=null;search.value='';load()});})();
+</script><script>
+if ('serviceWorker' in navigator && window.isSecureContext) {
+ window.addEventListener('load', function () {
+ navigator.serviceWorker.register('./sw.js', {updateViaCache:'none'}).catch(function(error){console.warn('PWA:',error);});
+ });
+}
 </script></body>
 </html>
