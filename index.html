@@ -358,6 +358,18 @@ body:has(> #student9){display:block!important;margin:0!important;padding:12px!im
 @media(max-width:600px){ #treinos #trLibrary #trEx { padding:16px; } }
 </style>
 <link rel="manifest" href="manifest.json">
+<style>
+/* Boas-vindas mobile: ampliação proporcional e botão independente. */
+#boasVindas .bv-mobile-enter{display:none}
+@media screen and (max-width: 767px) and (orientation: portrait){
+ #boasVindas{flex-direction:column;gap:24px;justify-content:center;box-sizing:border-box}
+ #boasVindas .bv-image-stage{width:100%;aspect-ratio:auto;height:calc(100vw * .5625 * 1.25 * .72);max-height:none;overflow:hidden}
+ #boasVindas .bv-background-image{position:absolute;left:50%;top:0;transform:translateX(-50%);width:125%;max-width:none;height:auto;object-fit:contain}
+ #boasVindas .bv-enter-hotspot{display:none}
+ #boasVindas .bv-mobile-enter{display:block;width:min(85%,360px);min-height:58px;font-size:21px;border-radius:12px;background:#fff;color:#c90000;border:2px solid #e00000;padding:14px 20px;flex-shrink:0}
+ #boasVindas .bv-mobile-enter:active{background:#bd0000;color:white}
+}
+</style>
 </head>
 <body>
 <div id="boasVindas" role="dialog" aria-modal="true" aria-labelledby="bvTitulo">
@@ -366,6 +378,7 @@ body:has(> #student9){display:block!important;margin:0!important;padding:12px!im
     <h1 id="bvTitulo" class="bv-screen-reader">Bem-vindo à Vitturi Sports</h1>
     <button class="bv-enter-hotspot" type="button" aria-label="ENTRAR" onclick="entrarBoasVindas()"><span class="bv-screen-reader">ENTRAR</span></button>
   </div>
+  <button class="bv-mobile-enter" type="button" onclick="entrarBoasVindas()">ENTRAR</button>
 </div>
 
 
