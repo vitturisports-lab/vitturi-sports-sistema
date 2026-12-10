@@ -2353,7 +2353,44 @@ function vsImprimirAniversariantes(){
 
 
 
-<style>body:has(> #student9){padding:6px!important}#student9{max-width:620px;margin:4px auto;padding:8px;font-size:14px}#student9 .compactHead9{display:flex;align-items:center;justify-content:center;gap:10px;padding:6px;border-bottom:1px solid #dce4ef}#student9 .compactHead9 img{width:86px;max-height:55px;margin:0;object-fit:contain}#student9 .compactHead9 strong,#student9 .compactHead9 small{display:block;overflow-wrap:anywhere}#student9 h3{font-size:17px;margin:10px 0 4px}#student9 .choose9{display:block;width:100%;margin:8px 0}#student9 .small9{font-size:12px;padding:5px 10px;min-height:32px;margin:3px}#student9 .compactCard9{border:1px solid #dce4ef;border-radius:10px;padding:6px;margin:7px 0}#student9 .compactGrid9{display:grid;grid-template-columns:minmax(0,34%) minmax(0,1fr) minmax(52px,19%);align-items:center;gap:5px;min-height:78px}#student9 .compactGrid9>div{min-width:0;text-align:center;overflow-wrap:anywhere}#student9 .compactGrid9 strong{display:block;font-size:14px;line-height:1.2}#student9 .thumb9{width:100%;padding:0;border:0;background:transparent;margin:0;font-size:10px;min-height:40px}#student9 .thumb9 img{width:100%;height:auto;max-height:100px;object-fit:contain;margin:0 auto}#student9 .series9{gap:4px;margin:5px 0;justify-content:center}#student9 .circle9,#student9 .circle9.done9{width:28px;height:28px;min-width:28px;min-height:28px;font-size:14px;border-width:1px;margin:0;padding:0}#student9 .clock9{font-size:20px;margin:0;font-weight:700;white-space:nowrap}#student9 .extra9{margin:3px 0 0;padding:3px;border:0;text-align:center}#student9 .extra9>summary{font-size:12px;color:#173e70}#student9 .extra9>img{width:100%;max-height:none}#student9 .extra9 details{margin:8px 0}#student9 small{font-size:11px}</style></body></html>`);janela.document.close();
+<style>body:has(> #student9){padding:6px!important}#student9{max-width:620px;margin:4px auto;padding:8px;font-size:14px}#student9 .compactHead9{display:flex;align-items:center;justify-content:center;gap:10px;padding:6px;border-bottom:1px solid #dce4ef}#student9 .compactHead9 img{width:86px;max-height:55px;margin:0;object-fit:contain}#student9 .compactHead9 strong,#student9 .compactHead9 small{display:block;overflow-wrap:anywhere}#student9 h3{font-size:17px;margin:10px 0 4px}#student9 .choose9{display:block;width:100%;margin:8px 0}#student9 .small9{font-size:12px;padding:5px 10px;min-height:32px;margin:3px}#student9 .compactCard9{border:1px solid #dce4ef;border-radius:10px;padding:6px;margin:7px 0}#student9 .compactGrid9{display:grid;grid-template-columns:minmax(0,34%) minmax(0,1fr) minmax(52px,19%);align-items:center;gap:5px;min-height:78px}#student9 .compactGrid9>div{min-width:0;text-align:center;overflow-wrap:anywhere}#student9 .compactGrid9 strong{display:block;font-size:14px;line-height:1.2}#student9 .thumb9{width:100%;padding:0;border:0;background:transparent;margin:0;font-size:10px;min-height:40px}#student9 .thumb9 img{width:100%;height:auto;max-height:100px;object-fit:contain;margin:0 auto}#student9 .series9{gap:4px;margin:5px 0;justify-content:center}#student9 .circle9,#student9 .circle9.done9{width:28px;height:28px;min-width:28px;min-height:28px;font-size:14px;border-width:1px;margin:0;padding:0}#student9 .clock9{font-size:20px;margin:0;font-weight:700;white-space:nowrap}#student9 .extra9{margin:3px 0 0;padding:3px;border:0;text-align:center}#student9 .extra9>summary{font-size:12px;color:#173e70}#student9 .extra9>img{width:100%;max-height:none}#student9 .extra9 details{margin:8px 0}#student9 small{font-size:11px}</style><style id="vs-mobile-v5">
+#app main #int24PlanoArea:not(.hidden){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;align-items:start}
+#app main #int24PlanoArea>*{grid-column:1/-1;min-width:0}
+#app main #int24PlanoArea>label:first-child,#app main #int24PlanoArea>h3{font-size:17px;font-weight:700;line-height:1.3;margin:0;color:#202b39;align-self:end}
+#app main #int24PlanoArea>label:first-child{grid-column:1;grid-row:1}
+#app main #int24PlanoArea>h3{grid-column:2;grid-row:1}
+#app main #int24PlanoSelect{grid-column:1;grid-row:2;width:100%;max-width:none;height:44px;min-height:44px;margin:0;box-sizing:border-box}
+#app main #int24PlanoPay{grid-column:2;grid-row:2;min-width:0;margin:0}
+#app main #int24PlanoArea:has(.int-mixed)>h3,#app main #int24PlanoArea:has(input[aria-label="Número de parcelas"])>h3{grid-column:1/-1;grid-row:auto;align-self:start}
+#app main #int24PlanoArea:has(.int-mixed) #int24PlanoPay,#app main #int24PlanoArea:has(input[aria-label="Número de parcelas"]) #int24PlanoPay{grid-column:1/-1;grid-row:auto}
+#app main #int24PlanoPay .int-single{grid-template-columns:minmax(0,1fr);margin:0}
+#app main #int24PlanoPay .int-single>.vs-money-edit,#app main #int24PlanoPay .int-single>.danger{display:none}
+#app main #integrado24 .int-payrow{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 44px;gap:6px;align-items:end}
+#app main #integrado24 .int-payrow:has(input[aria-label="Número de parcelas"]){grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}
+#app main #integrado24 .int-payrow:has(input[aria-label="Número de parcelas"])>select{grid-column:1/-1}
+#app main #integrado24 .int-payrow select,#app main #integrado24 .int-payrow input{width:100%;height:44px;min-height:44px;margin:0;box-sizing:border-box}
+#app main #integrado24 .int-payrow .danger{width:44px;min-width:44px;height:44px;margin:0}
+#integrado24 .int-payrow .vs-money-field-label{display:none}
+#app main #integrado24 .int-final-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#app main #integrado24 .int-final-actions button{width:100%;min-height:48px;margin:0;white-space:normal}
+#app main #pagamento input[type=date]{box-sizing:border-box;max-width:100%;min-width:0}
+.vs-money-edit:has(input[data-vs-cents]):focus-within>.vs-money-value{display:flex}
+.vs-money-edit:focus-within>input[data-vs-cents]{color:transparent!important;caret-color:transparent}
+</style>
+<script id="vs-mobile-v5-money">
+(function(){
+ const selector='.int-payrow input[step="0.01"],.payment-row input[aria-label="Valor nesta forma"]';
+ function bind(el){if(el.dataset.vsCents)return;el.dataset.vsCents='1';el.inputMode='numeric';let fresh=true;
+ el.addEventListener('focus',()=>{fresh=true});
+ function apply(digits,remove){let cents=fresh?0:Math.round(Number(el.value||0)*100);if(remove)cents=Math.floor(cents/10);else for(const d of digits)cents=cents*10+Number(d);if(!Number.isSafeInteger(cents)||cents>99999999999)return;fresh=false;el.value=(cents/100).toFixed(2);el.dispatchEvent(new Event('input',{bubbles:true}));}
+ el.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(/^\d$/.test(e.key)){e.preventDefault();apply(e.key,false)}else if(e.key==='Backspace'||e.key==='Delete'){e.preventDefault();apply('',true)}else if(e.key===','||e.key==='.')e.preventDefault()});
+ el.addEventListener('beforeinput',e=>{if(!e.cancelable)return;if(e.inputType==='insertText'&&e.data){e.preventDefault();const d=e.data.replace(/\D/g,'');if(d)apply(d,false)}else if(e.inputType.startsWith('delete')){e.preventDefault();apply('',true)}});
+ el.addEventListener('paste',e=>{e.preventDefault();const t=e.clipboardData.getData('text').trim().replace(/R\$|\s/g,'');if(!/^\d+(?:[.,]\d+)*$/.test(t))return;const n=Number(t.includes(',')?t.replace(/\./g,'').replace(',','.'):t);if(!Number.isFinite(n)||n<0)return;fresh=false;el.value=n.toFixed(2);el.dispatchEvent(new Event('input',{bubbles:true}));});
+ }
+ function scan(){document.querySelectorAll(selector).forEach(bind)}scan();new MutationObserver(scan).observe(document.getElementById('pagamento'),{childList:true,subtree:true});
+})();
+</script>
+</body></html>`);janela.document.close();
  const doc=janela.document,cartaz=doc.querySelector('.cartaz'),area=cartaz.querySelector('.lista'),tabela=area.querySelector('table'),corpo=tabela.tBodies[0];
  const cabe=()=>tabela.getBoundingClientRect().height<=area.clientHeight-19;
  for(let tamanho=18;tamanho>=9;tamanho--){cartaz.style.setProperty('--font',tamanho+'pt');cartaz.style.setProperty('--head',Math.max(12,tamanho+2)+'pt');cartaz.style.setProperty('--pad',Math.max(4,tamanho-10)+'px');if(cabe())break;}
@@ -4406,18 +4443,43 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
  sync();
 })();
 </script>
-<style id="vs-mobile-v41">
-@media screen and (max-width:850px){
-#app main #int24PlanoArea:not(.hidden){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}
+
+<style id="vs-mobile-v5">
+#app main #int24PlanoArea:not(.hidden){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;align-items:start}
 #app main #int24PlanoArea>*{grid-column:1/-1;min-width:0}
-#app main #int24PlanoArea>label:first-child{grid-column:1;grid-row:1;align-self:end}
-#app main #int24PlanoArea>h3{grid-column:2;grid-row:1;align-self:end}
-#app main #int24PlanoSelect{grid-column:1;grid-row:2;width:100%;max-width:none;height:44px;box-sizing:border-box}
-#app main #int24PlanoPay{grid-column:2;grid-row:2;min-width:0}
-#app main #int24PlanoArea:has(.int-mixed) >h3,#app main #int24PlanoArea:has(input[aria-label="Número de parcelas"]) >h3{grid-column:1/-1;grid-row:3;align-self:start}
-#app main #int24PlanoArea:has(.int-mixed) #int24PlanoPay,#app main #int24PlanoArea:has(input[aria-label="Número de parcelas"]) #int24PlanoPay{grid-column:1/-1;grid-row:4}
-#app main #int24PlanoArea>button.secondary{justify-self:start}
-}
+#app main #int24PlanoArea>label:first-child,#app main #int24PlanoArea>h3{font-size:17px;font-weight:700;line-height:1.3;margin:0;color:#202b39;align-self:end}
+#app main #int24PlanoArea>label:first-child{grid-column:1;grid-row:1}
+#app main #int24PlanoArea>h3{grid-column:2;grid-row:1}
+#app main #int24PlanoSelect{grid-column:1;grid-row:2;width:100%;max-width:none;height:44px;min-height:44px;margin:0;box-sizing:border-box}
+#app main #int24PlanoPay{grid-column:2;grid-row:2;min-width:0;margin:0}
+#app main #int24PlanoArea:has(.int-mixed)>h3,#app main #int24PlanoArea:has(input[aria-label="Número de parcelas"])>h3{grid-column:1/-1;grid-row:auto;align-self:start}
+#app main #int24PlanoArea:has(.int-mixed) #int24PlanoPay,#app main #int24PlanoArea:has(input[aria-label="Número de parcelas"]) #int24PlanoPay{grid-column:1/-1;grid-row:auto}
+#app main #int24PlanoPay .int-single{grid-template-columns:minmax(0,1fr);margin:0}
+#app main #int24PlanoPay .int-single>.vs-money-edit,#app main #int24PlanoPay .int-single>.danger{display:none}
+#app main #integrado24 .int-payrow{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 44px;gap:6px;align-items:end}
+#app main #integrado24 .int-payrow:has(input[aria-label="Número de parcelas"]){grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}
+#app main #integrado24 .int-payrow:has(input[aria-label="Número de parcelas"])>select{grid-column:1/-1}
+#app main #integrado24 .int-payrow select,#app main #integrado24 .int-payrow input{width:100%;height:44px;min-height:44px;margin:0;box-sizing:border-box}
+#app main #integrado24 .int-payrow .danger{width:44px;min-width:44px;height:44px;margin:0}
+#integrado24 .int-payrow .vs-money-field-label{display:none}
+#app main #integrado24 .int-final-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#app main #integrado24 .int-final-actions button{width:100%;min-height:48px;margin:0;white-space:normal}
+#app main #pagamento input[type=date]{box-sizing:border-box;max-width:100%;min-width:0}
+.vs-money-edit:has(input[data-vs-cents]):focus-within>.vs-money-value{display:flex}
+.vs-money-edit:focus-within>input[data-vs-cents]{color:transparent!important;caret-color:transparent}
 </style>
+<script id="vs-mobile-v5-money">
+(function(){
+ const selector='.int-payrow input[step="0.01"],.payment-row input[aria-label="Valor nesta forma"]';
+ function bind(el){if(el.dataset.vsCents)return;el.dataset.vsCents='1';el.inputMode='numeric';let fresh=true;
+ el.addEventListener('focus',()=>{fresh=true});
+ function apply(digits,remove){let cents=fresh?0:Math.round(Number(el.value||0)*100);if(remove)cents=Math.floor(cents/10);else for(const d of digits)cents=cents*10+Number(d);if(!Number.isSafeInteger(cents)||cents>99999999999)return;fresh=false;el.value=(cents/100).toFixed(2);el.dispatchEvent(new Event('input',{bubbles:true}));}
+ el.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(/^\d$/.test(e.key)){e.preventDefault();apply(e.key,false)}else if(e.key==='Backspace'||e.key==='Delete'){e.preventDefault();apply('',true)}else if(e.key===','||e.key==='.')e.preventDefault()});
+ el.addEventListener('beforeinput',e=>{if(!e.cancelable)return;if(e.inputType==='insertText'&&e.data){e.preventDefault();const d=e.data.replace(/\D/g,'');if(d)apply(d,false)}else if(e.inputType.startsWith('delete')){e.preventDefault();apply('',true)}});
+ el.addEventListener('paste',e=>{e.preventDefault();const t=e.clipboardData.getData('text').trim().replace(/R\$|\s/g,'');if(!/^\d+(?:[.,]\d+)*$/.test(t))return;const n=Number(t.includes(',')?t.replace(/\./g,'').replace(',','.'):t);if(!Number.isFinite(n)||n<0)return;fresh=false;el.value=n.toFixed(2);el.dispatchEvent(new Event('input',{bubbles:true}));});
+ }
+ function scan(){document.querySelectorAll(selector).forEach(bind)}scan();new MutationObserver(scan).observe(document.getElementById('pagamento'),{childList:true,subtree:true});
+})();
+</script>
 </body>
 </html>
