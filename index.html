@@ -4447,5 +4447,11 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
 #app main #int24PlanoArea>h3,#app main #int24PlanoArea>label:first-child{font-size:clamp(12px,3.5vw,17px)}
 </style>
 
+<style id="vs-mobile-v53">
+@media screen and (max-width:850px){
+#app main #int24PlanoPay .int-payrow.int-single:not(:has(input[aria-label="Número de parcelas"])){grid-template-columns:minmax(0,1fr);width:100%;min-width:0;gap:0}
+#app main #int24PlanoPay .int-payrow.int-single:not(:has(input[aria-label="Número de parcelas"]))>select{grid-column:1/-1;width:100%;min-width:0;max-width:none;box-sizing:border-box}
+}
+</style>
 </body>
 </html>
