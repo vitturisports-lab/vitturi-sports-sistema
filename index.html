@@ -3361,12 +3361,12 @@ function entrarBoasVindas(){
  <p class="muted">Selecione o plano, os produtos e as avaliações desejados. Confira os valores antes de confirmar a gravação.</p>
  <h3>O que o aluno está pagando?</h3>
  <div class="int-choices"><label id="int24PlanoChoice"><input type="checkbox" id="int24Plano" onchange="int24Toggle()">Plano</label><label><input type="checkbox" id="int24Vendas" onchange="int24Toggle()">Vendas</label><label><input type="checkbox" id="int24Avaliacoes" onchange="int24Toggle()">Avaliações</label></div>
- <div id="int24PlanoArea" class="int-section hidden"><label>Plano</label><select id="int24PlanoSelect" onchange="int24Refresh()"></select><div id="int24Personal" class="hidden" style="margin-top:10px"><label>Valor total acordado do plano Personal Trainer (R$)</label><input type="number" id="int24PersonalValor" min="0.01" step="0.01" oninput="int24Refresh()"></div><label style="margin-top:12px;font-size:14px"><input type="checkbox" id="int24Taxa" style="width:auto;margin-right:8px" onchange="int24TaxaAlterada()">Cobrar taxa de matrícula — R$ 20,00</label><div id="int24TaxaOpcao" class="muted hidden" style="margin-top:8px"></div><div class="result">Valor total: <b id="int24PlanoValor"></b></div><h3>Forma de pagamento</h3><div id="int24PlanoPay"></div><button type="button" class="secondary" onclick="int24AddPay('plano')">+ Outra forma de pagamento</button></div>
+ <div id="int24PlanoArea" class="int-section hidden"><label>Plano</label><select id="int24PlanoSelect" onchange="delete int24State.plano[0].valorAjustado;int24Refresh()"></select><div id="int24Personal" class="hidden" style="margin-top:10px"><label>Valor total acordado do plano Personal Trainer (R$)</label><input type="number" id="int24PersonalValor" min="0.01" step="0.01" oninput="int24Refresh()"></div><label style="margin-top:12px;font-size:14px"><input type="checkbox" id="int24Taxa" style="width:auto;margin-right:8px" onchange="int24TaxaAlterada()">Cobrar taxa de matrícula — R$ 20,00</label><div id="int24TaxaOpcao" class="muted hidden" style="margin-top:8px"></div><div class="result">Valor total: <b id="int24PlanoValor"></b><button type="button" class="secondary int-total-edit" aria-label="Editar valor total" onclick="int24EditarTotal()">✎</button></div><h3>Forma de pagamento</h3><div id="int24PlanoPay"></div><button type="button" class="secondary" onclick="int24AddPay('plano')">+ Outra forma de pagamento</button></div>
  <div id="int24VendasArea" class="int-section hidden"><div id="int24VendaItens"></div><button type="button" class="secondary" onclick="int24AddItem('venda')">+ Adicionar outro produto</button></div>
  <div id="int24AvaliacoesArea" class="int-section hidden"><div id="int24AvaliacaoItens"></div><button type="button" class="secondary" onclick="int24AddItem('avaliacao')">+ Adicionar outra avaliação</button></div>
- <div id="int24TaxaModal" style="position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:99999;display:none;align-items:center;justify-content:center;padding:16px"><div style="background:#fff;color:#1b2935;border-radius:12px;padding:24px;max-width:460px;width:100%;box-shadow:0 12px 40px #0005"><h3>Como deseja cobrar a taxa de matrícula?</h3><p>Escolha como receber os R$ 20,00.</p><label style="display:block;padding:12px;border:1px solid #ccc;border-radius:8px;margin:8px 0"><input type="radio" name="int24ModoTaxa" value="vista" checked style="width:auto;margin-right:8px" onchange="int24TaxaRadio()">À vista, separadamente</label><label style="display:block;padding:12px;border:1px solid #ccc;border-radius:8px;margin:8px 0"><input type="radio" name="int24ModoTaxa" value="junto" style="width:auto;margin-right:8px" onchange="int24TaxaRadio()">Parcelar junto com o plano</label><div id="int24TaxaVista"><label>Forma de pagamento da matrícula</label><select id="int24TaxaForma"><option>Dinheiro</option><option>PIX (Academia)</option><option>PIX (Eliane)</option><option>PIX (Stéfano)</option><option>Débito</option><option>Crédito</option><option>Outra</option></select></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button type="button" class="secondary" onclick="int24TaxaCancelar()">Cancelar</button><button type="button" class="primary" onclick="int24TaxaAplicar()">Continuar</button></div></div></div>
+ <div id="int24TaxaModal" style="position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:99999;display:none;align-items:center;justify-content:center;padding:16px"><div style="background:#fff;color:#1b2935;border-radius:12px;padding:24px;max-width:460px;width:100%;box-shadow:0 12px 40px #0005"><h3>Como deseja cobrar a taxa de matrícula?</h3><p>Escolha como receber os R$ 20,00.</p><label style="display:block;padding:12px;border:1px solid #ccc;border-radius:8px;margin:8px 0"><input type="radio" name="int24ModoTaxa" value="vista" checked style="width:auto;margin-right:8px" onchange="int24TaxaRadio()">À vista, separadamente</label><label style="display:block;padding:12px;border:1px solid #ccc;border-radius:8px;margin:8px 0"><input type="radio" name="int24ModoTaxa" value="junto" style="width:auto;margin-right:8px" onchange="int24TaxaRadio()">Parcelar junto com o plano</label><div id="int24TaxaVista"><label>Forma de pagamento da matrícula</label><select id="int24TaxaForma"><option value="">Selecione</option><option>Dinheiro</option><option>PIX (Academia)</option><option>PIX (Eliane)</option><option>PIX (Stéfano)</option><option>Débito</option><option>Crédito</option><option>Outra</option></select></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button type="button" class="secondary" onclick="int24TaxaCancelar()">Cancelar</button><button type="button" class="primary" onclick="int24TaxaAplicar()">Continuar</button></div></div></div>
  <div id="int24Resumo" class="result hidden"></div><p class="muted" style="margin-top:12px">Confira os detalhes antes de registrar. A gravação só será liberada após a validação do contrato de dados do Supabase.</p>
- <button type="button" class="primary" onclick="int24Conferir()">CONFERIR PAGAMENTO</button> <button type="button" class="secondary" onclick="int29CancelarAtendimento()">CANCELAR ATENDIMENTO</button><div id="int24Conferencia" class="status hidden"></div>`;
+ <div class="int-final-actions"><button type="button" class="primary" onclick="int24Conferir()">CONFERIR PAGAMENTO</button> <button type="button" class="secondary" onclick="int29CancelarAtendimento()">CANCELAR ATENDIMENTO</button></div><div id="int24Conferencia" class="status hidden"></div>`;
  area.parentNode.insertBefore(panel,area);
  // Etapa 9: somente navegação visual. As rotinas financeiras e de check-in permanecem originais.
  const oldHeading=ops.querySelector('h3');if(oldHeading)oldHeading.textContent='O que o aluno deseja fazer?';
@@ -3454,7 +3454,7 @@ function entrarBoasVindas(){
  const int24TaxaParcelado=()=>int24State.plano[0].pays.some(p=>p.f==='Crédito parcelado');
  window.int24TaxaRadio=function(){document.getElementById('int24TaxaVista').classList.toggle('hidden',document.querySelector('input[name="int24ModoTaxa"]:checked')?.value!=='vista')};
  window.int24TaxaCancelar=function(){document.getElementById('int24TaxaModal').style.display='none';document.getElementById('int24Taxa').checked=false;int24TaxaModo=null;int24Refresh()};
- window.int24TaxaAplicar=function(){int24TaxaModo=document.querySelector('input[name="int24ModoTaxa"]:checked')?.value||'vista';document.getElementById('int24TaxaModal').style.display='none';int24Refresh()};
+ window.int24TaxaAplicar=function(){if(document.querySelector('input[name="int24ModoTaxa"]:checked')?.value==='vista'&&!document.getElementById('int24TaxaForma').value){alert('Selecione a forma de pagamento da matrícula.');return;}int24TaxaModo=document.querySelector('input[name="int24ModoTaxa"]:checked')?.value||'vista';document.getElementById('int24TaxaModal').style.display='none';int24Refresh()};
  window.int24TaxaAlterada=function(){int24TaxaModo=null;int24Refresh()};
  window.int24TaxaReabrir=function(){int24TaxaModo=null;int24Refresh()};
  function int24TaxaUi(){
@@ -3503,7 +3503,7 @@ function entrarBoasVindas(){
    return '<div style="margin-top:6px">'+n+'x no crédito parcelado — '+money(cents/100)+'</div>'+Array.from({length:n},(_,k)=>'<div class="muted">'+(k+1)+'ª parcela: '+money((base+(k<rest?1:0))/100)+'</div>').join('');
   }).join('')+'</div>';
  }
- function payHtml(tipo,i,item){return item.pays.map((p,j)=>`<div class="int-payrow"><select onchange="int24PayChange('${tipo}',${i},${j},'f',this.value)"><option value="" ${!p.f?'selected':''}>Selecione</option>${methods.map(x=>`<option ${p.f===x?'selected':''}>${esc(x)}</option>`).join('')}</select><input type="number" min="0" step="0.01" value="${p.v}" oninput="int24PayChange('${tipo}',${i},${j},'v',this.value)">${p.f==='Crédito parcelado'?`<input type="number" min="1" step="1" value="${p.n}" title="Número de parcelas" aria-label="Número de parcelas" oninput="int24PayChange('${tipo}',${i},${j},'n',this.value)">`:''}<button type="button" class="danger" onclick="int24PayRemove('${tipo}',${i},${j})">X</button></div>`).join('')+`<div id="int24parcelas-${tipo}-${i}">${int24Installments(item)}</div>`}
+ function payHtml(tipo,i,item){return item.pays.map((p,j)=>`<div class="int-payrow ${item.pays.length===1?'int-single':'int-mixed'}"><select aria-label="Forma de pagamento" onchange="int24PayChange('${tipo}',${i},${j},'f',this.value)"><option value="" ${!p.f?'selected':''}>Selecione</option>${methods.map(x=>`<option ${p.f===x?'selected':''}>${esc(x)}</option>`).join('')}</select><input type="number" min="0" step="0.01" value="${p.v}" oninput="int24PayChange('${tipo}',${i},${j},'v',this.value)">${p.f==='Crédito parcelado'?`<input type="number" min="1" step="1" value="${p.n}" title="Número de parcelas" aria-label="Número de parcelas" oninput="int24PayChange('${tipo}',${i},${j},'n',this.value)">`:''}<button type="button" class="danger" onclick="int24PayRemove('${tipo}',${i},${j})">X</button></div>`).join('')+`<div id="int24parcelas-${tipo}-${i}">${int24Installments(item)}</div>`}
 
  window.int24RenderItems=function(tipo){
   const list=document.getElementById(tipo==='venda'?'int24VendaItens':'int24AvaliacaoItens');
@@ -3513,11 +3513,23 @@ function entrarBoasVindas(){
  };
  window.int24ItemChange=function(tipo,i,k,v){const item=int24State[tipo][i];item[k]=k==='qtd'?Number(v):v;if(k==='modo')int24RenderItems(tipo);else int24Refresh()};
  function itemValue(tipo,item){const src=tipo==='venda'?produtos:tiposAv;const x=src.find(x=>String(x.id)===String(item.id));return Number(x?.valor||0)*(tipo==='venda'?Math.max(1,Number(item.qtd)||1):1)}
+ window.int24EditarTotal=function(){
+  if(!document.getElementById('int24PlanoSelect').value){alert('Selecione um plano.');return;}
+  const taxa=document.getElementById('int24Taxa').checked?20:0;
+  const atual=document.getElementById('int24PlanoValor').textContent;
+  const texto=prompt('Informe o novo valor total, incluindo a taxa de matrícula se marcada:',atual.replace(/[^0-9,.]/g,''));
+  if(texto===null)return;
+  const t=texto.trim();const n=Number(t.includes(',')?t.replace(/\./g,'').replace(',','.'):t);
+  if(!t||!Number.isFinite(n)||n<=taxa||Math.abs(n*100-Math.round(n*100))>0.0001){alert('Informe um valor válido, superior à taxa de matrícula.');return;}
+  int24State.plano[0].valorAjustado=Math.round((n-taxa)*100)/100;
+  int24Refresh();panel.dispatchEvent(new Event('change',{bubbles:true}));
+ };
  window.int24Refresh=function(rebuild=true){
   const p=planos.find(x=>String(x.id)===document.getElementById('int24PlanoSelect').value);
   const isPersonal=alunoAtendimento?.categoria_aluno==='Personal Trainer'&&/trimestral|semestral|anual/i.test(p?.nome||'');
   document.getElementById('int24Personal').classList.toggle('hidden',!isPersonal);
-  const pv=isPersonal?Number(document.getElementById('int24PersonalValor').value||0):alunoAtendimento?.categoria_aluno==='Personal Trainer'&&/^mensal(?:idade)?$/i.test(p?.nome||'')&&Number(alunoAtendimento.valor_personal_mensal)>0?Number(alunoAtendimento.valor_personal_mensal):Number(p?.valor||0);
+  const pvOriginal=isPersonal?Number(document.getElementById('int24PersonalValor').value||0):alunoAtendimento?.categoria_aluno==='Personal Trainer'&&/^mensal(?:idade)?$/i.test(p?.nome||'')&&Number(alunoAtendimento.valor_personal_mensal)>0?Number(alunoAtendimento.valor_personal_mensal):Number(p?.valor||0);
+  const pv=int24State.plano[0].valorAjustado??pvOriginal;
   int24TaxaUi();
   const totalPlano=pv+(document.getElementById('int24Taxa').checked&&(!int24TaxaParcelado()||int24TaxaModo==='junto')?20:0);
   document.getElementById('int24PlanoValor').textContent=money(pv+(document.getElementById('int24Taxa').checked?20:0));
@@ -3571,7 +3583,8 @@ function entrarBoasVindas(){
    if(!p||!p.ativo)throw Error('Selecione um plano ativo.');
    const personal=alunoAtendimento.categoria_aluno==='Personal Trainer';
    const especial=personal&&/trimestral|semestral|anual/i.test(p.nome);
-   const valor=especial?Number(document.getElementById('int24PersonalValor').value):personal&&/^mensal(?:idade)?$/i.test(p.nome)&&Number(alunoAtendimento.valor_personal_mensal)>0?Number(alunoAtendimento.valor_personal_mensal):Number(p.valor);
+   const valorOriginal=especial?Number(document.getElementById('int24PersonalValor').value):personal&&/^mensal(?:idade)?$/i.test(p.nome)&&Number(alunoAtendimento.valor_personal_mensal)>0?Number(alunoAtendimento.valor_personal_mensal):Number(p.valor);
+   const valor=int24State.plano[0].valorAjustado??valorOriginal;
    if(!Number.isFinite(valor)||valor<=0||int28Cents(valor)!==Math.round(valor*100))throw Error('Valor do plano inválido.');
    const taxa=document.getElementById('int24Taxa').checked?20:0;
    if(taxa&&(alunoAtendimento.taxa_matricula_paga||['Já paga','Isento'].includes(alunoAtendimento.taxa_matricula_status)))throw Error('A taxa de matrícula já foi paga ou o aluno está isento.');
@@ -4355,6 +4368,26 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
  #integrado24 .int-payrow .vs-money-value{left:6px;right:5px;height:42px}
  #app main #integrado24 .int-payrow .danger{width:44px;min-width:44px;height:44px;margin:0}
  #integrado24 .int-actions{margin-top:8px;gap:6px}
+}
+</style>
+<style id="vs-mobile-v31">
+.int-total-edit{margin-left:8px;padding:4px 10px;min-height:32px}
+@media screen and (max-width:850px){
+#app main #int24PlanoArea:not(.hidden){grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start}
+#app main #int24PlanoArea>label:first-child{grid-column:1;grid-row:1;font-size:17px;font-weight:700;color:#202b39;line-height:1.3}
+#app main #int24PlanoSelect{grid-column:1;grid-row:2;min-height:44px;width:100%;margin:0}
+#app main #int24PlanoArea>h3{grid-column:2;grid-row:1;margin:0;font-size:17px;line-height:1.3}
+#app main #int24PlanoPay{grid-column:2;grid-row:2;margin:0;min-width:0}
+#app main #int24PlanoPay .int-single{grid-template-columns:minmax(0,1fr);margin:0;align-items:center}
+#int24PlanoPay .int-single>.vs-money-edit,#int24PlanoPay .int-single>.danger{display:none}
+#app main #int24PlanoArea:has(.int-mixed)>h3{grid-column:1/-1;grid-row:auto}
+#app main #int24PlanoArea:has(.int-mixed)>#int24PlanoPay{grid-column:1/-1;grid-row:auto}
+#app main #int24PlanoArea:has(.int-mixed)>#int24PlanoSelect{grid-column:1/-1}
+#app main #integrado24 .int-payrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;align-items:center}
+#integrado24 .int-payrow .vs-money-field-label{display:none}
+#app main #integrado24 .int-payrow select,#app main #integrado24 .int-payrow input{height:44px;min-height:44px;margin:0}
+#app main #integrado24 .int-final-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#app main #integrado24 .int-final-actions button{width:100%;min-height:52px;margin:0;padding:8px 4px;font-size:clamp(11px,3vw,14px);white-space:normal;line-height:1.2}
 }
 </style>
 </body>
