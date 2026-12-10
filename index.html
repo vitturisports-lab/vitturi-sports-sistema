@@ -4397,7 +4397,7 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
 (function(){
  const sec=document.getElementById('pagamento'), ops=document.getElementById('operacoes'), panel=document.getElementById('integrado24'), gym=document.getElementById('gymArea');
  const back=document.createElement('button');back.id='vsAtendimentoVoltar';back.type='button';back.textContent='← Voltar';sec.querySelector('.box').prepend(back);
- const mobile=matchMedia('(max-width:850px)');
+ const mobile={matches:true};
  function sync(){const open=!ops.classList.contains('hidden')&&(!panel.classList.contains('hidden')||!gym.classList.contains('hidden'));sec.classList.toggle('vs-operation',open);}
  const observer=new MutationObserver(sync);[ops,panel,gym].forEach(el=>observer.observe(el,{attributes:true,attributeFilter:['class']}));
  const original=window.int29Abrir;
@@ -4406,18 +4406,46 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
  sync();
 })();
 </script>
-<style id="vs-mobile-v41">
-@media screen and (max-width:850px){
-#app main #int24PlanoArea:not(.hidden){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}
+<style id="vs-mobile-v5">
+#app main #int24PlanoArea:not(.hidden){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;align-items:start}
 #app main #int24PlanoArea>*{grid-column:1/-1;min-width:0}
-#app main #int24PlanoArea>label:first-child{grid-column:1;grid-row:1;align-self:end}
-#app main #int24PlanoArea>h3{grid-column:2;grid-row:1;align-self:end}
-#app main #int24PlanoSelect{grid-column:1;grid-row:2;width:100%;max-width:none;height:44px;box-sizing:border-box}
-#app main #int24PlanoPay{grid-column:2;grid-row:2;min-width:0}
-#app main #int24PlanoArea:has(.int-mixed) >h3,#app main #int24PlanoArea:has(input[aria-label="Número de parcelas"]) >h3{grid-column:1/-1;grid-row:3;align-self:start}
+#app main #int24PlanoArea>label:first-child,#app main #int24PlanoArea>h3{font-size:17px;font-weight:700;line-height:1.3;margin:0;color:#202b39;align-self:end}
+#app main #int24PlanoArea>label:first-child{grid-column:1;grid-row:1}
+#app main #int24PlanoArea>h3{grid-column:2;grid-row:1}
+#app main #int24PlanoSelect{grid-column:1;grid-row:2;width:100%;max-width:none;height:44px;min-height:44px;margin:0;box-sizing:border-box}
+#app main #int24PlanoPay{grid-column:2;grid-row:2;min-width:0;margin:0}
+#app main #int24PlanoArea:has(.int-mixed)>h3,#app main #int24PlanoArea:has(input[aria-label="Número de parcelas"])>h3{grid-column:1/-1;grid-row:3;align-self:start}
 #app main #int24PlanoArea:has(.int-mixed) #int24PlanoPay,#app main #int24PlanoArea:has(input[aria-label="Número de parcelas"]) #int24PlanoPay{grid-column:1/-1;grid-row:4}
-#app main #int24PlanoArea>button.secondary{justify-self:start}
-}
+#app main #int24PlanoPay .int-single{grid-template-columns:minmax(0,1fr);margin:0}
+#app main #int24PlanoPay .int-single>.vs-money-edit,#app main #int24PlanoPay .int-single>.danger{display:none}
+#app main #integrado24 .int-payrow{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 44px;gap:6px;align-items:end}
+#app main #integrado24 .int-payrow:has(input[aria-label="Número de parcelas"]){grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}
+#app main #integrado24 .int-payrow:has(input[aria-label="Número de parcelas"])>select{grid-column:1/-1}
+#app main #integrado24 .int-payrow select,#app main #integrado24 .int-payrow input{width:100%;height:44px;min-height:44px;margin:0;box-sizing:border-box}
+#app main #integrado24 .int-payrow .danger{width:44px;min-width:44px;height:44px;margin:0}
+#integrado24 .int-payrow .vs-money-field-label{display:none}
+#app main #integrado24 .int-final-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#app main #integrado24 .int-final-actions button{width:100%;min-height:48px;margin:0;white-space:normal}
+#app main #pagamento input[type=date]{box-sizing:border-box;max-width:100%;min-width:0}
+.vs-money-edit:has(input[data-vs-cents]):focus-within>.vs-money-value{display:flex}
+.vs-money-edit:focus-within>input[data-vs-cents]{color:transparent!important;caret-color:transparent}
 </style>
+<script id="vs-mobile-v5-money">
+(function(){
+ const selector='.vs-money-edit input[type="number"],.int-payrow input[step="0.01"],.payment-row input[aria-label="Valor nesta forma"]';
+ function bind(el){if(el.dataset.vsCents)return;el.dataset.vsCents='1';el.inputMode='numeric';let fresh=true;
+ el.addEventListener('focus',()=>{fresh=true});
+ function apply(digits,remove){let cents=fresh?0:Math.round(Number(el.value||0)*100);if(remove)cents=Math.floor(cents/10);else for(const d of digits)cents=cents*10+Number(d);if(!Number.isSafeInteger(cents)||cents>99999999999)return;fresh=false;el.value=(cents/100).toFixed(2);el.dispatchEvent(new Event('input',{bubbles:true}));}
+ el.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(/^\d$/.test(e.key)){e.preventDefault();apply(e.key,false)}else if(e.key==='Backspace'||e.key==='Delete'){e.preventDefault();apply('',true)}else if(e.key===','||e.key==='.')e.preventDefault()});
+ el.addEventListener('beforeinput',e=>{if(!e.cancelable)return;if(e.inputType==='insertText'&&e.data){e.preventDefault();const d=e.data.replace(/\D/g,'');if(d)apply(d,false)}else if(e.inputType.startsWith('delete')){e.preventDefault();apply('',true)}});
+ el.addEventListener('paste',e=>{e.preventDefault();const t=e.clipboardData.getData('text').trim().replace(/R\$|\s/g,'');if(!/^\d+(?:[.,]\d+)*$/.test(t))return;const n=Number(t.includes(',')?t.replace(/\./g,'').replace(',','.'):t);if(!Number.isFinite(n)||n<0)return;fresh=false;el.value=n.toFixed(2);el.dispatchEvent(new Event('input',{bubbles:true}));});
+ }
+ function scan(){document.querySelectorAll(selector).forEach(bind)}scan();new MutationObserver(scan).observe(document.getElementById('app'),{childList:true,subtree:true});
+})();
+</script>
+<style id="vs-v51-desktop-navigation">@media screen and (min-width:851px){#pagamento.vs-operation #vsAtendimentoVoltar{display:block;background:transparent;color:#173e70;border:0;padding:8px 0;margin:0 0 8px;font-weight:700}#pagamento.vs-operation > .box>h2,#pagamento.vs-operation > .box>h2+p,#pagamento.vs-operation > .box> .grid2,#pagamento.vs-operation #operacoes{display:none!important}}
+#app main #int24PlanoArea>h3,#app main #int24PlanoArea>label:first-child{font-size:clamp(12px,3.5vw,17px)}
+</style>
+
 </body>
 </html>
