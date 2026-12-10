@@ -4406,5 +4406,18 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
  sync();
 })();
 </script>
+<style id="vs-mobile-v41">
+@media screen and (max-width:850px){
+#app main #int24PlanoArea:not(.hidden){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}
+#app main #int24PlanoArea>*{grid-column:1/-1;min-width:0}
+#app main #int24PlanoArea>label:first-child{grid-column:1;grid-row:1;align-self:end}
+#app main #int24PlanoArea>h3{grid-column:2;grid-row:1;align-self:end}
+#app main #int24PlanoSelect{grid-column:1;grid-row:2;width:100%;max-width:none;height:44px;box-sizing:border-box}
+#app main #int24PlanoPay{grid-column:2;grid-row:2;min-width:0}
+#app main #int24PlanoArea:has(.int-mixed) >h3,#app main #int24PlanoArea:has(input[aria-label="Número de parcelas"]) >h3{grid-column:1/-1;grid-row:3;align-self:start}
+#app main #int24PlanoArea:has(.int-mixed) #int24PlanoPay,#app main #int24PlanoArea:has(input[aria-label="Número de parcelas"]) #int24PlanoPay{grid-column:1/-1;grid-row:4}
+#app main #int24PlanoArea>button.secondary{justify-self:start}
+}
+</style>
 </body>
 </html>
