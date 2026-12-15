@@ -3452,7 +3452,7 @@ function entrarBoasVindas(){
   const conf=document.getElementById('int24Conferencia');
   conf.classList.add('hidden');conf.replaceChildren();
   int24State.venda=[];int24State.avaliacao=[];
-  int24State.plano=[{pays:[{f:'',v:0,n:1}],lastTotal:null}];
+  int24State.plano=[{pays:[{f:'',v:0,n:''}],lastTotal:null}];
   int24TaxaModo=null;document.getElementById('int24TaxaModal').style.display='none';
   for(const id of ['int24Plano','int24Vendas','int24Avaliacoes','int24Taxa'])document.getElementById(id).checked=false;
   document.getElementById('int24PersonalValor').value='';
@@ -3476,7 +3476,7 @@ function entrarBoasVindas(){
   }
   return int32AbaOriginal.apply(this,arguments);
  };
- window.int24State={venda:[],avaliacao:[],plano:[{pays:[{f:'',v:0,n:1}],lastTotal:null}]};
+ window.int24State={venda:[],avaliacao:[],plano:[{pays:[{f:'',v:0,n:''}],lastTotal:null}]};
  let int24TaxaModo=null;
  const int24TaxaParcelado=()=>int24State.plano[0].pays.some(p=>p.f==='Crédito parcelado');
  window.int24TaxaRadio=function(){document.getElementById('int24TaxaVista').classList.toggle('hidden',document.querySelector('input[name="int24ModoTaxa"]:checked')?.value!=='vista')};
@@ -3504,11 +3504,11 @@ function entrarBoasVindas(){
   if(document.getElementById('int24Avaliacoes').checked&&!int24State.avaliacao.length)int24AddItem('avaliacao');
   int24Refresh();
  };
- window.int24AddItem=function(tipo){int24State[tipo].push({id:'',qtd:1,modo:'agora',venc:'',pays:[{f:'',v:0,n:1}],lastTotal:null});int24RenderItems(tipo)};
+ window.int24AddItem=function(tipo){int24State[tipo].push({id:'',qtd:1,modo:'agora',venc:'',pays:[{f:'',v:0,n:''}],lastTotal:null});int24RenderItems(tipo)};
  window.int24RemoveItem=function(tipo,i){int24State[tipo].splice(i,1);int24RenderItems(tipo)};
- window.int24AddPay=function(tipo,i=0){let item=tipo==='plano'?int24State.plano[0]:int24State[tipo][i];item.pays.push({f:'',v:0,n:1});int24Refresh()};
- window.int24PayChange=function(tipo,i,j,field,value){let item=tipo==='plano'?int24State.plano[0]:int24State[tipo][i];item.pays[j][field]=field==='v'||field==='n'?Number(value):value;if(tipo==='plano'&&field==='f')int24TaxaModo=null;int24Refresh(field!=='v'&&field!=='n');if(field==='v'||field==='n'){const el=document.getElementById('int24parcelas-'+tipo+'-'+i);if(el)el.innerHTML=int24Installments(item)}};
- window.int24PayRemove=function(tipo,i,j){let item=tipo==='plano'?int24State.plano[0]:int24State[tipo][i];item.pays.splice(j,1);if(!item.pays.length)item.pays.push({f:'',v:0,n:1});int24Refresh()};
+ window.int24AddPay=function(tipo,i=0){let item=tipo==='plano'?int24State.plano[0]:int24State[tipo][i];item.pays.push({f:'',v:0,n:''});int24Refresh()};
+ window.int24PayChange=function(tipo,i,j,field,value){let item=tipo==='plano'?int24State.plano[0]:int24State[tipo][i];if(field==='f'&&item.pays[j].f!==value)item.pays[j].n='';item.pays[j][field]=field==='n'?(value===''?'':Number(value)):field==='v'?Number(value):value;if(tipo==='plano'&&field==='f')int24TaxaModo=null;int24Refresh(field!=='v'&&field!=='n');if(field==='v'||field==='n'){const el=document.getElementById('int24parcelas-'+tipo+'-'+i);if(el)el.innerHTML=int24Installments(item)}};
+ window.int24PayRemove=function(tipo,i,j){let item=tipo==='plano'?int24State.plano[0]:int24State[tipo][i];item.pays.splice(j,1);if(!item.pays.length)item.pays.push({f:'',v:0,n:''});int24Refresh()};
  const opts=()=>methods.map(x=>`<option>${esc(x)}</option>`).join('');
  function int24SyncAmount(item,total){
   total=Math.round((Number(total)||0)*100)/100;
@@ -3526,11 +3526,11 @@ function entrarBoasVindas(){
   const parcelados=item.pays.filter(p=>p.f==='Crédito parcelado');
   if(!parcelados.length)return '';
   return '<div class="status" style="margin-top:10px"><b>Resumo das parcelas</b>'+parcelados.map(p=>{
-   const n=Math.max(1,Math.floor(Number(p.n)||1)),cents=Math.round((Number(p.v)||0)*100),base=Math.floor(cents/n),rest=cents-base*n;
+   const n=Number(p.n);if(!Number.isInteger(n)||n<2||n>24)return '<div class="muted">Informe de 2 a 24 parcelas.</div>';const cents=Math.round((Number(p.v)||0)*100),base=Math.floor(cents/n),rest=cents-base*n;
    return '<div style="margin-top:6px">'+n+'x no crédito parcelado — '+money(cents/100)+'</div>'+Array.from({length:n},(_,k)=>'<div class="muted">'+(k+1)+'ª parcela: '+money((base+(k<rest?1:0))/100)+'</div>').join('');
   }).join('')+'</div>';
  }
- function payHtml(tipo,i,item){return item.pays.map((p,j)=>`<div class="int-payrow ${item.pays.length===1?'int-single':'int-mixed'}"><select aria-label="Forma de pagamento" onchange="int24PayChange('${tipo}',${i},${j},'f',this.value)"><option value="" ${!p.f?'selected':''}>Selecione</option>${methods.map(x=>`<option ${p.f===x?'selected':''}>${esc(x)}</option>`).join('')}</select><input type="number" min="0" step="0.01" value="${p.v}" oninput="int24PayChange('${tipo}',${i},${j},'v',this.value)">${p.f==='Crédito parcelado'?`<input type="number" min="1" step="1" value="${p.n}" title="Número de parcelas" aria-label="Número de parcelas" oninput="int24PayChange('${tipo}',${i},${j},'n',this.value)">`:''}<button type="button" class="danger" onclick="int24PayRemove('${tipo}',${i},${j})">X</button></div>`).join('')+`<div id="int24parcelas-${tipo}-${i}">${int24Installments(item)}</div>`}
+ function payHtml(tipo,i,item){return item.pays.map((p,j)=>`<div class="int-payrow ${item.pays.length===1?'int-single':'int-mixed'}"><select aria-label="Forma de pagamento" onchange="int24PayChange('${tipo}',${i},${j},'f',this.value)"><option value="" ${!p.f?'selected':''}>Selecione</option>${methods.map(x=>`<option ${p.f===x?'selected':''}>${esc(x)}</option>`).join('')}</select><input type="number" min="0" step="0.01" value="${p.v}" oninput="int24PayChange('${tipo}',${i},${j},'v',this.value)">${p.f==='Crédito parcelado'?`<input type="number" min="2" max="24" step="1" value="${p.n||''}" placeholder="Nº de parcelas" title="Número de parcelas" aria-label="Número de parcelas" oninput="int24PayChange('${tipo}',${i},${j},'n',this.value)">`:''}<button type="button" class="danger" onclick="int24PayRemove('${tipo}',${i},${j})">X</button></div>`).join('')+`<div id="int24parcelas-${tipo}-${i}">${int24Installments(item)}</div>`}
 
  window.int24RenderItems=function(tipo){
   const list=document.getElementById(tipo==='venda'?'int24VendaItens':'int24AvaliacaoItens');
@@ -3588,6 +3588,7 @@ function entrarBoasVindas(){
   return {plano,matricula};
  }
  function int28Pagamentos(ps,valor,label){
+  if(ps.some(p=>p.f==='Crédito parcelado'&&(!Number.isInteger(Number(p.n))||Number(p.n)<2||Number(p.n)>24)))throw Error(label+': informe de 2 a 24 parcelas.');
   if(!ps.length||ps.some(p=>!p.f||!Number.isFinite(Number(p.v))||Number(p.v)<=0||int28Cents(p.v)!==Number(p.v)*100&&Math.abs(int28Cents(p.v)-Number(p.v)*100)>.001))throw Error(label+': informe formas com valores positivos e duas casas decimais.');
   if(ps.reduce((n,p)=>n+int28Cents(p.v),0)!==int28Cents(valor))throw Error(label+': a soma das formas não corresponde ao valor.');
   return int28Formas(ps);
@@ -3704,7 +3705,7 @@ function entrarBoasVindas(){
   document.getElementById('int24Conferencia').classList.add('hidden');
   document.getElementById('int24Conferencia').replaceChildren();
   int24State.venda=[];int24State.avaliacao=[];
-  int24State.plano=[{pays:[{f:'Dinheiro',v:0,n:1}],lastTotal:null}];
+  int24State.plano=[{pays:[{f:'Dinheiro',v:0,n:''}],lastTotal:null}];
   int24TaxaModo=null;document.getElementById('int24TaxaModal').style.display='none';
   for(const id of ['int24Plano','int24Vendas','int24Avaliacoes','int24Taxa'])document.getElementById(id).checked=false;
   document.getElementById('int24PersonalValor').value='';
