@@ -655,7 +655,7 @@ body:has(> #student9){display:block!important;margin:0!important;padding:12px!im
 <div style="overflow:auto"><table><thead><tr><th>ID</th><th>Produto</th><th>Preço de venda</th><th>Estoque</th><th>Custo médio</th><th>Ativo</th><th>Ação</th></tr></thead><tbody id="listaProdutos"></tbody></table></div></div>
 <div class="box"><h2>Registrar compra</h2>
 <p class="muted">Registre cada compra separadamente. Se o fornecedor ou o custo mudar, basta lançar uma nova compra.</p>
-<div class="grid"><div><label>Produto</label><select id="compProduto"></select></div><div><label>Quantidade comprada</label><input id="compQtd" type="number" min="1" step="1" value="1"></div><div><label>Custo por unidade (R$)</label><input id="compCusto" type="number" min="0.01" step="0.01"></div><div><label>Data da compra</label><input id="compData" type="date"></div><div><label>Fornecedor</label><input id="compFornecedor" placeholder="Nome do fornecedor"></div></div><br>
+<div class="grid"><div><label>Produto</label><select id="compProduto"></select></div><div><label>Quantidade comprada</label><input id="compQtd" type="number" min="1" step="1" autocomplete="off"></div><div><label>Custo por unidade (R$)</label><input id="compCusto" type="number" min="0" step="0.01" value="0"></div><div><label>Data da compra</label><input id="compData" type="date"></div><div><label>Fornecedor</label><input id="compFornecedor" placeholder="Nome do fornecedor"></div></div><br>
 <button class="primary" id="compSalvarBtn" onclick="registrarCompraEstoque()">REGISTRAR COMPRA</button> <button class="secondary hidden" id="compCancelarBtn" onclick="cancelarEdicaoCompra()">CANCELAR EDIÇÃO</button><div id="compMsg" class="status"></div></div>
 <div class="box"><h2>Registrar retirada</h2>
 <div class="grid"><div><label>Produto</label><select id="retProduto"></select></div><div><label>Data da retirada</label><input id="retData" type="date"></div><div><label>Quantidade retirada</label><input id="retQtd" type="number" min="1" step="1" value="1"></div><div><label>Motivo</label><select id="retMotivo" onchange="document.getElementById('retOutroBox').classList.toggle('hidden',this.value!=='Outro')"><option value="">Selecione</option><option>Vencimento</option><option>Produto danificado</option><option>Consumo próprio</option><option>Outro</option></select></div><div id="retOutroBox" class="hidden"><label>Especifique o motivo</label><input id="retOutro" maxlength="200" placeholder="Informe o motivo"></div></div><br>
@@ -954,7 +954,7 @@ function vsResetConsultas(id){
   el('exMensagem').textContent='Informe o código do aluno e o período para consultar.';
  }
 }
-function aba(id,btn){if(!document.getElementById(id).classList.contains('active')){if(document.getElementById('extrato').classList.contains('active'))vsResetConsultas('extrato');vsResetConsultas(id);}if(id!=='pagamento')vsAtalhoVendaPendente=false;if(id==='alunos'&&!document.getElementById('alunos').classList.contains('active')){document.getElementById('buscaAluno').value='';renderAlunos()}document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));btn.classList.add('active');if(id==='relatorios')gerarRelatorio();if(id==='admin')carregarWellHub();if(id==='configuracoes')vsCarregarDadosAcademia();if(id==='rendaExtra')reCarregar();if(id==='professores'){vsProfFecharEditor();vsRenderProfessores();vsProfCarregar();}if(id==='pagamento'){liberarPesquisaAtendimento();limparFormularioAtendimento();document.getElementById('pMsg').textContent='';}if(id==='vendas')carregarVendasPendentes();if(id==='inicio')void updateDashboard()}
+function aba(id,btn){if(id==='vendas'&&!document.getElementById('vendas').classList.contains('active')){cancelarEdicaoCompra();document.getElementById('compMsg').textContent='';}if(!document.getElementById(id).classList.contains('active')){if(document.getElementById('extrato').classList.contains('active'))vsResetConsultas('extrato');vsResetConsultas(id);}if(id!=='pagamento')vsAtalhoVendaPendente=false;if(id==='alunos'&&!document.getElementById('alunos').classList.contains('active')){document.getElementById('buscaAluno').value='';renderAlunos()}document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));btn.classList.add('active');if(id==='relatorios')gerarRelatorio();if(id==='admin')carregarWellHub();if(id==='configuracoes')vsCarregarDadosAcademia();if(id==='rendaExtra')reCarregar();if(id==='professores'){vsProfFecharEditor();vsRenderProfessores();vsProfCarregar();}if(id==='pagamento'){liberarPesquisaAtendimento();limparFormularioAtendimento();document.getElementById('pMsg').textContent='';}if(id==='vendas')carregarVendasPendentes();if(id==='inicio')void updateDashboard()}
 
 let vsProfSelecionado=null;
 const vsProfVinculosChave='vitturi_professores_vinculos_locais_v1';
@@ -1087,7 +1087,7 @@ async function loadAll(){
  // Reexibe o aluno selecionado com os dados recém-carregados do Supabase.
  if(document.getElementById('pCodigo').value.trim())buscarAtendimento();
 }
-async function startApp(){document.getElementById('app').classList.remove('hidden');vsDiaSessao=localDate();document.getElementById('vsConsultaDia').value=vsDiaSessao;document.getElementById('pData').value=localDate();document.getElementById('rFrom').value=localDate();document.getElementById('rTo').value=localDate();document.getElementById('compData').value=localDate();document.getElementById('retData').value=localDate();document.getElementById('rMonth').value=localDate().slice(0,7);document.getElementById('exInicio').value=localDate().slice(0,7)+'-01';document.getElementById('exFim').value=localDate();await loadAll()}
+async function startApp(){document.getElementById('app').classList.remove('hidden');vsDiaSessao=localDate();document.getElementById('vsConsultaDia').value=vsDiaSessao;document.getElementById('pData').value=localDate();document.getElementById('rFrom').value=localDate();document.getElementById('rTo').value=localDate();cancelarEdicaoCompra();document.getElementById('retData').value=localDate();document.getElementById('rMonth').value=localDate().slice(0,7);document.getElementById('exInicio').value=localDate().slice(0,7)+'-01';document.getElementById('exFim').value=localDate();await loadAll()}
 
 function fillPlanSelect(){/* O plano é definido e atualizado no pagamento da mensalidade. */}
 // Classificação exclusiva para avisos e status de vencimento; não altera o plano salvo.
@@ -1834,7 +1834,7 @@ async function carregarHistoricoRetiradas(){
 }
 let compraEmEdicao=null;
 function cancelarEdicaoCompra(){
- compraEmEdicao=null;document.getElementById("compSalvarBtn").textContent="REGISTRAR COMPRA";document.getElementById("compCancelarBtn").classList.add("hidden");document.getElementById("compProduto").disabled=false;document.getElementById("compProduto").value="";document.getElementById("compQtd").value=1;document.getElementById("compCusto").value="";document.getElementById("compFornecedor").value="";document.getElementById("compData").value=localDate();
+ compraEmEdicao=null;document.getElementById("compSalvarBtn").textContent="REGISTRAR COMPRA";document.getElementById("compCancelarBtn").classList.add("hidden");document.getElementById("compProduto").disabled=false;document.getElementById("compProduto").value="";document.getElementById("compQtd").value="";document.getElementById("compCusto").value="0";document.getElementById("compCusto").dispatchEvent(new Event("input"));document.getElementById("compFornecedor").value="";document.getElementById("compData").value=localDate();
 }
 async function iniciarEdicaoCompra(id){
  const r=await sb.from("compras_estoque").select("*").eq("id",id).single();if(r.error){alert("Não foi possível abrir a compra: "+r.error.message);return}
@@ -1842,19 +1842,19 @@ async function iniciarEdicaoCompra(id){
 }
 async function registrarCompraEstoque(){
  if(compraEmEdicao){await salvarCorrecaoCompra();return;}
- const produtoId=Number(document.getElementById('compProduto').value),qtd=Math.floor(Number(document.getElementById('compQtd').value||0)),custo=Number(document.getElementById('compCusto').value||0),data=document.getElementById('compData').value||localDate(),fornecedor=document.getElementById('compFornecedor').value.trim();
- const p=produtos.find(x=>Number(x.id)===produtoId);if(!p){alert('Selecione um produto.');return}if(!Number.isInteger(qtd)||qtd<1||!Number.isFinite(custo)||custo<=0){alert('Informe quantidade inteira maior que zero e custo unitário maior que zero.');return}
+ const produtoId=Number(document.getElementById('compProduto').value),qtd=Number(document.getElementById('compQtd').value),custo=document.getElementById('compCusto').value.trim()===''?NaN:Number(document.getElementById('compCusto').value),data=document.getElementById('compData').value||localDate(),fornecedor=document.getElementById('compFornecedor').value.trim();
+ const p=produtos.find(x=>Number(x.id)===produtoId);if(!p){alert('Selecione um produto.');return}if(!Number.isInteger(qtd)||qtd<1||!Number.isFinite(custo)||custo<0){alert('Informe quantidade inteira maior que zero e custo unitário igual ou maior que zero.');return}
  const estoqueAtual=Number(p.estoque||0),custoAtual=Number(p.custo_medio||0),novoEstoque=estoqueAtual+qtd,novoCusto=((estoqueAtual*custoAtual)+(qtd*custo))/novoEstoque;
  const ins=await sb.from('compras_estoque').insert({produto_id:produtoId,quantidade:qtd,custo_unitario:custo,total_compra:Number((qtd*custo).toFixed(2)),data_compra:data,fornecedor:fornecedor||null}).select('id').single();if(ins.error){document.getElementById('compMsg').textContent='Erro ao registrar compra: '+ins.error.message;return}
  const upd=await sb.from('Produtos').update({estoque:novoEstoque,custo_medio:Number(novoCusto.toFixed(4))}).eq('id',produtoId);if(upd.error){document.getElementById('compMsg').textContent='Compra gravada, mas o estoque não foi atualizado: '+upd.error.message;return}
  const mov=await sb.from('movimentos_estoque').insert({produto_id:produtoId,tipo:'Compra',quantidade:qtd,custo_unitario:custo,valor_unitario:Number(p.valor||0),data_movimento:data,referencia:'Compra #'+ins.data.id,fornecedor:fornecedor||null,pagamento_id:null});
  document.getElementById('compMsg').textContent=mov.error?'Compra registrada e estoque atualizado, mas falhou o histórico de movimentação: '+mov.error.message:'Compra registrada! Estoque atualizado para '+novoEstoque+' unidade(s). Total da compra: '+money(qtd*custo)+'.';
- document.getElementById('compQtd').value=1;document.getElementById('compCusto').value='';document.getElementById('compFornecedor').value='';await loadAll();
+ cancelarEdicaoCompra();await loadAll();
 }
 async function salvarCorrecaoCompra(){
  const antiga=compraEmEdicao;if(!antiga)return;
- const qtd=Number(document.getElementById('compQtd').value),custo=Number(document.getElementById('compCusto').value),data=document.getElementById('compData').value,fornecedor=document.getElementById('compFornecedor').value.trim();
- if(!Number.isInteger(qtd)||qtd<1||!Number.isFinite(custo)||custo<=0||!data){alert('Informe quantidade inteira positiva, custo unitário positivo e data.');return}
+ const qtd=Number(document.getElementById('compQtd').value),custo=document.getElementById('compCusto').value.trim()===''?NaN:Number(document.getElementById('compCusto').value),data=document.getElementById('compData').value,fornecedor=document.getElementById('compFornecedor').value.trim();
+ if(!Number.isInteger(qtd)||qtd<1||!Number.isFinite(custo)||custo<0||!data){alert('Informe quantidade inteira positiva, custo unitário igual ou maior que zero e data.');return}
  if(!confirm('Confirma a correção da compra #'+antiga.id+'? O estoque atual e o custo médio serão ajustados. As vendas anteriores permanecerão registradas.'))return;
  if(!await confirmarSenhaAdministrador())return;
  const msg=document.getElementById('compMsg'),btn=document.getElementById('compSalvarBtn');btn.disabled=true;
