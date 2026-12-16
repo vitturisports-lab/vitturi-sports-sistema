@@ -1582,8 +1582,8 @@ function prepararConferencia22(pendente){
   if(aCategoriaPersonal22()&&/trimestral|semestral|anual/i.test(item.nome)&&!(Number(document.getElementById('valorPersonalPlano').value)>0)){alert('Informe o valor combinado do Personal Trainer.');return false}
   const anterior=String(alunoAtendimento.vencimento_plano||'').slice(0,10);
   escolhaVencimento22='1';dataRetornoVenc22=null;
-  if(anterior&&data>anterior){
-   const opc=prompt('Vencimento anterior: '+dataBR(anterior)+'\nPagamento: '+dataBR(data)+'\nPlano: '+item.nome+'\n\n1 — Manter a mesma data de vencimento → '+dataBR(planDueDate(item.nome,anterior))+'\n2 — Renovar a partir do pagamento → '+dataBR(planDueDate(item.nome,data))+'\n3 — Registrar RETORNO (com histórico) → '+dataBR(planDueDate(item.nome,data))+'*\n\n*Na opção 3, você poderá informar a data efetiva do retorno.','2');
+  if(anterior){
+   const opc=prompt('Vencimento anterior: '+dataBR(anterior)+'\nPagamento: '+dataBR(data)+'\nPlano: '+item.nome+'\n\n1 — Manter a mesma data de vencimento → '+dataBR(planDueDate(item.nome,anterior))+'\n2 — Renovar a partir do pagamento → '+dataBR(planDueDate(item.nome,data))+'\n3 — Registrar RETORNO (com histórico) → '+dataBR(planDueDate(item.nome,data))+'*\n\n*Na opção 3, você poderá informar a data efetiva do retorno.','');
    if(opc===null)return false;
    if(!['1','2','3'].includes(opc)){alert('Opção inválida.');return false}
    escolhaVencimento22=opc;
@@ -3639,8 +3639,8 @@ function entrarBoasVindas(){
    if(parcel.length&&(parcel.length!==1||ps.length!==1))throw Error('Crédito parcelado deve ser a única forma do plano. Volte e edite as formas.');
    const anterior=String(alunoAtendimento.vencimento_plano||'').slice(0,10);
    let base=anterior||data,retorno=false;
-   if(anterior&&data>anterior){
-    const opc=prompt('Vencimento anterior: '+dataBR(anterior)+'\nPagamento: '+dataBR(data)+'\nPlano: '+p.nome+'\n\n1 — Manter a mesma data de vencimento → '+dataBR(planDueDate(p.nome,anterior))+'\n2 — Renovar a partir do pagamento → '+dataBR(planDueDate(p.nome,data))+'\n3 — Registrar RETORNO (com histórico) → '+dataBR(planDueDate(p.nome,data))+'*\n\n*Na opção 3, você poderá informar a data efetiva do retorno.','2');
+   if(anterior){
+    const opc=prompt('Vencimento anterior: '+dataBR(anterior)+'\nPagamento: '+dataBR(data)+'\nPlano: '+p.nome+'\n\n1 — Manter a mesma data de vencimento → '+dataBR(planDueDate(p.nome,anterior))+'\n2 — Renovar a partir do pagamento → '+dataBR(planDueDate(p.nome,data))+'\n3 — Registrar RETORNO (com histórico) → '+dataBR(planDueDate(p.nome,data))+'*\n\n*Na opção 3, você poderá informar a data efetiva do retorno.','');
     if(opc===null||opc==='0')throw Error('Conferência cancelada.');
     if(!['1','2','3'].includes(opc))throw Error('Opção de vencimento inválida.');
     base=opc==='1'?anterior:data;retorno=opc==='3';
