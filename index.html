@@ -3761,8 +3761,12 @@ function entrarBoasVindas(){
     if(!['agora','depois'].includes(item.modo))throw Error('Recebimento inválido.');
     if(item.modo==='depois'&&(!item.venc||item.venc<data))throw Error('Informe vencimento válido para '+x.nome+'.');
     const formas=item.modo==='agora'?int28Pagamentos(item.pays,valor,x.nome):[];
-    if(formas.some(f=>f.forma==='Crédito parcelado'))throw Error('Crédito parcelado em vendas e avaliações não é aceito nesta gravação.');
-    payload.itens.push({tipo,cadastro_id:Number(x.id),quantidade:qtd,valor_total:valor,recebimento:item.modo,vencimento:item.modo==='depois'?item.venc:null,formas});
+    const credito=formas.some(f=>f.forma==='Crédito parcelado');
+    if(credito&&formas.length!==1)throw Error('Nesta versão, o crédito parcelado deve ser a única forma do item.');
+    const n=credito?Number(item.pays[0].n):0;
+    if(credito&&int28Cents(valor)<n)throw Error('Valor insuficiente para a quantidade de parcelas.');
+    payload.itens.push({tipo,cadastro_id:Number(x.id),quantidade:qtd,valor_total:valor,recebimento:item.modo,vencimento:item.modo==='depois'?item.venc:null,formas,...(credito?{numero_parcelas:n}:{})});
+    if(credito){const c=int28Cents(valor);lines.push('<div class="muted">Parcelas: '+Array.from({length:n},(_,i)=>money((Math.floor(c/n)+(i<c%n?1:0))/100)+' em '+dataBR(addMonthsISO(data,i))).join(' | ')+'</div>');}
     totalC+=int28Cents(valor);
     lines.push('<div><b>'+(tipo==='venda'?'Venda':'Avaliação')+':</b> '+esc(tipo==='venda'?descricaoVendaLancamento(x.nome,qtd):x.nome)+' — '+money(valor)+'</div>');
     lines.push('<div class="muted">'+(item.modo==='depois'?'Pagar depois — '+dataBR(item.venc):'Pagar agora — '+formas.map(f=>esc(f.forma)+' '+money(f.valor)).join(' + '))+'</div>');
