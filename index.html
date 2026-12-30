@@ -437,7 +437,9 @@ body:has(> #student9){display:block!important;margin:0!important;padding:12px!im
 #app main table.vs-v6-list #vsProfLista td.vs-v6-actions button{flex:1 1 0!important;white-space:nowrap!important;font-size:clamp(9px,3vw,12px)!important}
 }
 </style>
-</head>
+<style>
+#c2Pendentes .c2-check{display:flex!important;align-items:center;gap:12px;font-size:15px;margin:10px 0;cursor:pointer}#c2Pendentes .c2-check input{width:20px!important;height:20px!important;flex:0 0 20px;margin:0!important}#c2Pendentes .c2-item{border:1px solid #dce3eb;border-radius:8px;padding:12px}#c2Pendentes .c2-desc{flex:1;min-width:0;overflow-wrap:anywhere}#c2Pendentes small{display:block;font-size:13px;margin-top:5px}#c2Pendentes .c2-value{white-space:nowrap}#c2Pendentes .c2-total{display:flex;justify-content:space-between;gap:12px;padding:12px;background:#eef2f7;border-radius:6px;margin:10px 0;font-size:16px}#c2Historico{display:block;width:100%;margin:12px 0}#c2Historico summary{cursor:pointer;font-weight:600;padding:10px;background:#eef2f7;border-radius:6px}#c2Historico table{width:100%;margin-top:10px}#c2Historico td,#c2Historico th{padding:10px;text-align:left}#c2Shortcut{margin-top:8px;font-weight:600} @media(max-width:650px){#c2Historico table,#c2Historico tbody,#c2Historico tr,#c2Historico td{display:block!important;width:100%!important}#c2Historico thead{display:none!important}#c2Historico tr{border:1px solid #dce3eb;border-radius:8px;margin:8px 0;padding:8px}#c2Historico td{padding:5px!important}#c2Historico td[data-c2-label]:before{content:attr(data-c2-label) ': ';font-weight:600}#c2Pendentes .c2-item{flex-wrap:wrap}#c2Pendentes .c2-value{margin-left:auto}}
+</style></head>
 <body>
 <div id="boasVindas" role="dialog" aria-modal="true" aria-labelledby="bvTitulo">
   <div class="bv-image-stage">
@@ -802,6 +804,19 @@ body:has(> #student9){display:block!important;margin:0!important;padding:12px!im
 </main></div>
 
 <script>
+// Regra única de apresentação de produtos vendidos (sem modificar dados persistidos).
+function separarProdutoVenda(descricao){
+ const texto=String(descricao??'').trim();
+ const prefixo=texto.match(/^(\d+)\s*[x×]\s*(.+)$/i);
+ const sufixo=texto.match(/^(.+?)\s+[x×]\s*(\d+)$/i);
+ if(prefixo&&Number(prefixo[1])>0)return {produto:prefixo[2].trim(),quantidade:Number(prefixo[1])};
+ if(sufixo&&Number(sufixo[2])>0)return {produto:sufixo[1].trim(),quantidade:Number(sufixo[2])};
+ return {produto:texto,quantidade:1};
+}
+function descricaoVendaLancamento(descricao,quantidade){
+ const p=quantidade===undefined?separarProdutoVenda(descricao):{produto:String(descricao??'').trim(),quantidade:Number(quantidade)};
+ return p.quantidade>1?`${p.quantidade} x ${p.produto}`:p.produto;
+}
 const PROJECT_URL='https://gymiroswckbotsjscdzc.supabase.co';
 const PROJECT_PUBLISHABLE_KEY='sb_publishable_tgM8tdRIv49IntxXMBYIYA_RzAZgTg-';
 let sb=null, user=null, alunos=[], planos=[], produtos=[], tiposAv=[];
@@ -1066,7 +1081,7 @@ async function vsProfConsultarPagamentos(){
   const recebidos=registros.filter(p=>String(p.status_recebimento||'').trim().toLocaleLowerCase('pt-BR')==='recebido');
   recebidos.sort((a,b)=>String(a.data_pagamento).localeCompare(String(b.data_pagamento))||String(a.aluno_codigo).localeCompare(String(b.aluno_codigo)));
   let total=0;
-  recebidos.forEach(p=>{const valor=Number(p.valor_total)||0;total+=valor;const tr=tbody.insertRow();[dataBR(p.data_pagamento),p.aluno_codigo,nomes.get(String(p.aluno_codigo))||'—',p.descricao||'Mensalidade',money(valor)].forEach(v=>{const td=tr.insertCell();td.textContent=String(v)})});
+  recebidos.forEach(p=>{const valor=Number(p.valor_total)||0;total+=valor;const tr=tbody.insertRow();[dataBR(p.data_pagamento),p.aluno_codigo,nomes.get(String(p.aluno_codigo))||'—',String(p.tipo||'').trim().toLowerCase()==='venda'?descricaoVendaLancamento(p.descricao):p.descricao||'Mensalidade',money(valor)].forEach(v=>{const td=tr.insertCell();td.textContent=String(v)})});
   if(token!==vsProfPagConsultaId)return;
   document.getElementById('vsProfPagTotal').textContent=money(total);
   msg.textContent=recebidos.length?recebidos.length+' mensalidade(s) marcada(s) como recebida(s) no período.':'Nenhuma mensalidade marcada como recebida neste período.';
@@ -1177,7 +1192,7 @@ async function carregarHistoricoFichaAluno(codigo){
   // Histórico consolidado: uma linha por operação, sem listar vencimentos futuros do cartão.
   const linhas=pag.data.map(x=>{
    const tipo=String(x.tipo||'').trim().toLocaleLowerCase('pt-BR');
-   const descricao=String(x.descricao||'').trim();
+   const descricao=tipo==='venda'?descricaoVendaLancamento(x.descricao):String(x.descricao||'').trim();
    const temMatricula=tipo==='mensalidade'&&Number(x.taxa_matricula_valor||0)>0;
    const plano=descricao+(temMatricula&&!/taxa de matr[ií]cula/i.test(descricao)?' + Taxa de matrícula':'');
    const formas=formasPorId.get(String(x.id))||[];
@@ -1476,20 +1491,19 @@ async function carregarVendasPendentes(){
     .select('id,tipo,aluno_codigo,descricao,valor_total,data_vencimento,data_pagamento,status_recebimento')
     .order('id',{ascending:false}).range(inicio,inicio+tamanho-1);
    if(error)throw error;
-   rows.push(...(data||[]).filter(x=>String(x.tipo||'').trim().toLowerCase()==='venda'&&String(x.status_recebimento||'').trim().toLowerCase()==='pendente'));
+   rows.push(...(data||[]).filter(x=>String(x.tipo||'').trim().toLowerCase()==='venda'&&String(x.status_recebimento||'').trim().toLowerCase()==='pendente'&&!!x.data_vencimento));
    if(!data||data.length<tamanho)break;
    if(inicio+tamanho>=50000)throw new Error('Consulta ultrapassou o limite de segurança.');
   }
+  const parcelados=new Set();
+  for(let i=0;i<rows.length;i+=20){const r=await sb.from('parcelas_credito').select('pagamento_id').in('pagamento_id',rows.slice(i,i+20).map(x=>x.id)).limit(1000);if(r.error)throw r.error;for(const x of r.data||[])parcelados.add(String(x.pagamento_id));}
+  for(let i=rows.length-1;i>=0;i--)if(parcelados.has(String(rows[i].id)))rows.splice(i,1);
   rows.sort((a,b)=>String(a.data_vencimento||'').localeCompare(String(b.data_vencimento||''))||Number(b.id)-Number(a.id));
   msg.textContent=rows.length+' venda(s) pendente(s), total '+money(rows.reduce((a,x)=>a+Number(x.valor_total||0),0))+'.';
   const resumo=document.getElementById('vsPendentesResumo');if(resumo)resumo.textContent=rows.length+' venda(s) · '+money(rows.reduce((a,x)=>a+Number(x.valor_total||0),0));
   // A descrição das vendas recentes pode terminar em "x1", "x2" etc.
   // Vendas antigas sem quantidade explícita são tratadas como uma unidade.
-  const produtoQuantidade=(descricao)=>{
-   const texto=String(descricao||'').trim();
-   const m=texto.match(/\s+[x×]\s*(\d+)\s*$/i);
-   return {produto:m?texto.slice(0,m.index).trim():texto,quantidade:m?Number(m[1]):1};
-  };
+  const produtoQuantidade=separarProdutoVenda;
   tbody.innerHTML=rows.map(x=>`<tr><td>${dataBR(x.data_pagamento)}</td><td>${esc(alunos.find(a=>String(a.codigo)===String(x.aluno_codigo))?.nome||x.aluno_codigo)}</td><td>${esc(produtoQuantidade(x.descricao).produto)}</td><td style="text-align:center">${produtoQuantidade(x.descricao).quantidade}</td><td>${money(x.valor_total)}</td><td>${dataBR(x.data_vencimento)}</td><td><button type="button" class="secondary" onclick="marcarVendaRecebida(${Number(x.id)})">Marcar como recebido</button></td></tr>`).join('')||'<tr><td colspan="7">Nenhuma venda pendente.</td></tr>';
  }catch(e){tbody.innerHTML='<tr><td colspan="7">Não foi possível consultar as pendências.</td></tr>';msg.textContent='Erro ao consultar: '+(e.message||String(e));}
 }
@@ -2169,7 +2183,7 @@ async function updateDashboard(){
    }
   }
   const campos='id,pagamento_id,numero_parcela,total_parcelas,valor,data_prevista';
-  const ids=[...origens.values()].filter(p=>normalizaPainel(p.tipo)==='mensalidade').map(p=>p.id);
+  const ids=[...origens.values()].filter(p=>['mensalidade','venda','avaliacao'].includes(normalizaPainel(p.tipo))).map(p=>p.id);
   for(let i=0;i<ids.length;i+=50){
    const lote=ids.slice(i,i+50);
    const [pcs,formas]=await Promise.all([
@@ -2203,7 +2217,7 @@ async function updateDashboard(){
    const pg=origens.get(String(pc.pagamento_id));if(!pg)throw Error('Pagamento de origem da parcela não encontrado');
    const n=Number(pc.total_parcelas), k=Number(pc.numero_parcela), cents=Math.round(Number(pg.taxa_matricula_valor||0)*100), valor=Number(pc.valor||0);
    const taxa=n>0&&k>=1&&k<=n?Math.min(valor,(Math.floor(cents/n)+(k<=cents%n?1:0))/100):0;
-   const item={tipo:'mensalidade',valor_total:valor,taxa_matricula_valor:taxa,dia};
+   const item={tipo:pg.tipo,valor_total:valor,taxa_matricula_valor:taxa,dia};
    if(dia>=inicio&&dia<fim)pagamentos.push(item);
    if(dia===diaConsulta)movimentosDia.set('parcela:'+id,item);
   }
@@ -2501,10 +2515,28 @@ async function excluirMensalidadePagamento(id){
  alert('Mensalidade nº '+id+' excluída com sucesso.');await loadAll();await gerarRelatorio();
 }
 
+async function excluirVendaParceladaC3(id){
+ const [p,pr]=await Promise.all([sb.from('Pagamentos').select('descricao,valor_total').eq('id',id).single(),sb.from('parcelas_credito').select('status,data_recebida').eq('pagamento_id',id)]);
+ if(p.error||pr.error||!pr.data?.length||pr.data.some(x=>x.status!=='Prevista'||x.data_recebida)){alert('Venda não conferida ou com parcelas recebidas. Exclusão bloqueada.');return;}
+ if(!confirm('Excluir a venda completa '+descricaoVendaLancamento(p.data.descricao)+' — '+money(p.data.valor_total)+'? Todas as '+pr.data.length+' parcelas serão removidas e o estoque devolvido. Esta operação não cancela cobranças na operadora do cartão.'))return;
+ if(!await confirmarSenhaAdministrador())return;
+ const r=await sb.rpc('vitturi_excluir_venda_parcelada_c3',{p_pagamento_id:Number(id)});
+ if(r.error){alert('Exclusão não realizada: '+r.error.message);return;}
+ alert('Venda excluída. Estoque atualizado.');await loadAll();await gerarRelatorio();
+}
+async function excluirAvaliacaoParceladaC4(id){
+ const [p,pr]=await Promise.all([sb.from('Pagamentos').select('descricao,valor_total').eq('id',id).single(),sb.from('parcelas_credito').select('status,data_recebida').eq('pagamento_id',id)]);
+ if(p.error||pr.error||!pr.data?.length||pr.data.some(x=>x.status!=='Prevista'||x.data_recebida)){alert('Avaliação não conferida ou com parcelas recebidas. Exclusão bloqueada.');return;}
+ if(!confirm('Excluir a avaliação completa '+p.data.descricao+' — '+money(p.data.valor_total)+'? Todas as '+pr.data.length+' parcelas serão removidas. Esta operação não cancela cobranças na operadora do cartão.'))return;
+ if(!await confirmarSenhaAdministrador())return;
+ const r=await sb.rpc('vitturi_excluir_avaliacao_parcelada_c4',{p_pagamento_id:Number(id)});
+ if(r.error){alert('Exclusão não realizada: '+r.error.message);return;}
+ alert('Avaliação excluída.');await loadAll();await gerarRelatorio();
+}
 async function excluirVendaPagamento(id){
  const r=await sb.from('Pagamentos').select('id,tipo,descricao,valor_total,aluno_codigo').eq('id',id).maybeSingle();
  if(r.error||String(r.data?.tipo||'').toLowerCase()!=='venda'){alert('Venda não encontrada.');return;}
- if(!confirm('EXCLUIR DEFINITIVAMENTE A VENDA nº '+id+'?\nProduto: '+r.data.descricao+'\nValor: '+money(r.data.valor_total)+'\n\nO estoque será devolvido e o lançamento removido.'))return;
+ if(!confirm('EXCLUIR DEFINITIVAMENTE A VENDA nº '+id+'?\nProduto: '+descricaoVendaLancamento(r.data.descricao)+'\nValor: '+money(r.data.valor_total)+'\n\nO estoque será devolvido e o lançamento removido.'))return;
  if(!await confirmarSenhaAdministrador())return;
  const resp=await sb.rpc('vitturi_excluir_venda',{p_pagamento_id:Number(id)});
  if(resp.error){alert('Exclusão não realizada: '+resp.error.message);return;}
@@ -2622,7 +2654,7 @@ async function visualizarAcaoPagamento(id,acao){
   infoOriginal.style.marginTop='8px';
   infoOriginal.style.lineHeight='1.6';
   const linhasOriginais=[
-   ['Plano',String(x.descricao||'Não informado')],
+   [ehVenda?'Produto':ehAvaliacao?'Avaliação':'Plano',ehVenda?descricaoVendaLancamento(x.descricao||'Não informado'):String(x.descricao||'Não informado')],
    ['Data do pagamento',x.data_pagamento?dataBR(x.data_pagamento):'Não informada'],
    ['Valor',money(Number(x.valor_total||0))]
   ];
@@ -2641,7 +2673,7 @@ async function visualizarAcaoPagamento(id,acao){
  document.getElementById('edPagamentoFormas').innerHTML='';
  (f.data||[]).forEach(y=>adicionarFormaEdicaoPagamento(y.forma_pagamento,y.valor));
  if(window.edPagamentoAtual.parceladoEdicao){
-  const parcelasResp=await sb.from('parcelas_credito').select('id,numero_parcela,total_parcelas,valor,status,aluno_codigo').eq('pagamento_id',id);
+  const parcelasResp=await sb.from('parcelas_credito').select('id,numero_parcela,total_parcelas,valor,status,aluno_codigo,data_recebida').eq('pagamento_id',id);
   if(parcelasResp.error){alert('Erro ao consultar parcelas: '+parcelasResp.error.message);return;}
   const creditos=[...document.querySelectorAll('#edPagamentoFormas .payment-row')].filter(l=>l.querySelector('select').value==='Crédito parcelado');
   if(creditos.length!==1){
@@ -2652,7 +2684,7 @@ async function visualizarAcaoPagamento(id,acao){
    const totalOriginalCentavos=Math.round(Number(x.valor_total)*100);
    const parcelasIntegrais=legadoSemFormas
      && parcelasResp.data.length<=48
-     && parcelasResp.data.every(z=>z.status==='Prevista' && String(z.aluno_codigo)===String(x.aluno_codigo) && Number.isFinite(Number(z.valor)) && Number(z.valor)>0)
+     && parcelasResp.data.every(z=>z.status==='Prevista' && !z.data_recebida && String(z.aluno_codigo)===String(x.aluno_codigo) && Number.isFinite(Number(z.valor)) && Number(z.valor)>0)
      && somaParcelasCentavos===totalOriginalCentavos;
    window.edPagamentoAtual.formaParceladaInconsistente=!parcelasIntegrais;
    // Do not present a misleading default payment method on installment plans.
@@ -2662,11 +2694,12 @@ async function visualizarAcaoPagamento(id,acao){
     atualizarVisibilidadeParcelasEdicao(linha);
    }
    document.getElementById('edPagamentoDependencias').textContent=parcelasIntegrais?'Parcelamento antigo identificado: '+parcelasResp.data.length+' parcelas previstas, com valor total conferido. Preencha os novos dados, valide e confira os vínculos antes de salvar.':legadoSemFormas?'Parcelamento antigo com dados divergentes ou parcelas já recebidas. Salvamento bloqueado por segurança.':'Atenção: as formas registradas não identificam um único Crédito parcelado. Edição bloqueada para proteger os dados; confira as formas exibidas.';
-  }else{creditos[0].querySelector('.ed-numero-parcelas').value=String(parcelasResp.data.length);}
+  }else{creditos[0].querySelector('.ed-numero-parcelas').value=String(parcelasResp.data.length);if(ehAvaliacao)window.edPagamentoAtual.formaParceladaInconsistente=true;}
  }
- if(!(f.data||[]).length)adicionarFormaEdicaoPagamento();
+ if(!(f.data||[]).length){if((ehVenda||ehAvaliacao)&&window.edPagamentoAtual.parceladoEdicao&&!window.edPagamentoAtual.formaParceladaInconsistente){adicionarFormaEdicaoPagamento('Crédito parcelado',x.valor_total);document.querySelector('#edPagamentoFormas .ed-numero-parcelas').value=String(window.edPagamentoAtual.parcelasLegadasQuantidade);document.getElementById('edPagamentoData').value=x.data_pagamento;document.getElementById('edPagamentoValor').value=Number(x.valor_total).toFixed(2);}else adicionarFormaEdicaoPagamento();}
  atualizarResumoEdicaoPagamento();
  atualizarPrevisaoParcelasEdicao();
+ document.getElementById('edPagamentoValor').dispatchEvent(new Event('change'));
  document.getElementById('edPagamentoValidacao').textContent='Clique em VALIDAR DADOS para conferir o preenchimento.';
  document.getElementById('edPagamentoModal').classList.remove('hidden');
 }
@@ -2824,10 +2857,11 @@ function validarEdicaoPagamento(){
   }
  }
  if(Number.isFinite(total)&&Math.round(total*100)!==centavos)erros.push('A soma das formas de pagamento deve ser igual ao valor total.');
- if(creditoParcelado&&window.edPagamentoAtual?.tipo!=='mensalidade')erros.push('Crédito parcelado nesta edição está disponível somente para mensalidades.');
+ if(creditoParcelado&&window.edPagamentoAtual?.tipo!=='mensalidade'&&!(['venda','Avaliação'].includes(window.edPagamentoAtual?.tipo)&&window.edPagamentoAtual?.parceladoEdicao))erros.push('Crédito parcelado não habilitado para este lançamento.');
  if(window.edPagamentoAtual?.parceladoEdicao && linhas.filter(l=>l.querySelector('select').value==='Crédito parcelado').length!==1)erros.push('Informe exatamente uma forma Crédito parcelado.');
  if(window.edPagamentoAtual?.parceladoEdicao && window.edPagamentoAtual.taxa!==0)erros.push('Parcelamento com taxa de matrícula: edição não habilitada.');
  const atual=window.edPagamentoAtual;
+ if(['venda','Avaliação'].includes(atual?.tipo)&&atual.parceladoEdicao&&(linhas.length!==1||!creditoParcelado||Number(linhas[0].querySelector('.ed-numero-parcelas').value)<2||Number(linhas[0].querySelector('.ed-numero-parcelas').value)>24))erros.push('Informe crédito parcelado integral em 2 a 24 parcelas.');
  if(!atual||(atual.tipo!=='mensalidade'&&atual.tipo!=='Avaliação'&&atual.tipo!=='venda')||(atual.taxa!==0&&atual.tipo!=='mensalidade'))erros.push('Tipo de lançamento não habilitado para edição.');
   if(atual?.tipo==='mensalidade'&&!document.getElementById('edMensalidadePlano').value)erros.push('Selecione o plano.');
   if(atual?.tipo==='venda'){
@@ -2877,12 +2911,12 @@ async function salvarEdicaoPagamento(){
  const botao=document.getElementById('edPagamentoSalvar');botao.disabled=true;
  const data=document.getElementById('edPagamentoData').value;
  const valor=Number(document.getElementById('edPagamentoValor').value);
- const formas=[...document.querySelectorAll('#edPagamentoFormas .payment-row')].map(l=>({forma_pagamento:l.querySelector('select').value,valor:Number(l.querySelector('input:not(.ed-numero-parcelas)').value),...(atual.tipo==='mensalidade'&&l.querySelector('select').value==='Crédito parcelado'?{numero_parcelas:Number(l.querySelector('.ed-numero-parcelas').value)}:{})}));
+ const formas=[...document.querySelectorAll('#edPagamentoFormas .payment-row')].map(l=>({forma_pagamento:l.querySelector('select').value,valor:Number(l.querySelector('input:not(.ed-numero-parcelas)').value),...((atual.tipo==='mensalidade'||['venda','Avaliação'].includes(atual.tipo)&&atual.parceladoEdicao)&&l.querySelector('select').value==='Crédito parcelado'?{numero_parcelas:Number(l.querySelector('.ed-numero-parcelas').value)}:{})}));
  if(!confirm('Confirma alterar o pagamento nº '+atual.id+' para '+money(valor)+' em '+data.split('-').reverse().join('/')+'?\n\nEsta operação modifica o registro no Supabase.')){botao.disabled=false;return}
  if(!await confirmarSenhaAdministrador()){botao.disabled=false;return}
  try{
   const params=atual.tipo==='venda'?{p_pagamento_id:atual.id,p_aluno_codigo:document.getElementById('edVendaAluno').value.trim(),p_produto_id:Number(document.getElementById('edVendaProduto').value),p_quantidade:Number(document.getElementById('edVendaQtd').value),p_data:data,p_valor:valor,p_formas:formas}:atual.tipo==='Avaliação' ? {p_pagamento_id:atual.id,p_aluno_codigo:document.getElementById('edAvaliacaoAluno').value.trim(),p_tipo_avaliacao_id:Number(document.getElementById('edAvaliacaoTipo').value),p_data:data,p_valor:valor,p_formas:formas} : {p_pagamento_id:atual.id,p_plano_id:Number(document.getElementById('edMensalidadePlano').value),p_data:data,p_valor:valor,p_formas:formas,p_cobrar_taxa:document.getElementById('edMensalidadeTaxa').checked};
-  const {error}=await sb.rpc(atual.parceladoEdicao?'vitturi_editar_parcelamento_v1':atual.tipo==='venda'?'vitturi_editar_venda':atual.tipo==='Avaliação'?'vitturi_editar_avaliacao':'vitturi_editar_mensalidade_plano',params);
+  const {error}=await sb.rpc(atual.parceladoEdicao?(atual.tipo==='venda'?'vitturi_editar_venda_parcelada_c3':atual.tipo==='Avaliação'?'vitturi_editar_avaliacao_parcelada_c4':'vitturi_editar_parcelamento_v1'):atual.tipo==='venda'?'vitturi_editar_venda':atual.tipo==='Avaliação'?'vitturi_editar_avaliacao':'vitturi_editar_mensalidade_plano',params);
   if(error)throw error;
   alert('Pagamento atualizado com sucesso.');fecharEdicaoPagamento();await loadAll();await gerarRelatorio();
  }catch(e){alert('Não foi possível salvar: '+(e.message||e));botao.disabled=false}
@@ -2951,7 +2985,11 @@ async function gerarRelatorioInterno(){
  document.getElementById('rTotal').textContent=money(total);
  const compraTotal=(cp.data||[]).reduce((sum,x)=>sum+Number(x.total_compra||0),0);
  // Estoque: calcular pela data real do recebimento, nunca pela data de venda pendente.
+ const idsVendaConsulta=(vendasPagasResp.data||[]).map(pg=>pg.id);
+ const vendasParceladasIds=new Set();
+ for(let i=0;i<idsVendaConsulta.length;i+=50){const lote=idsVendaConsulta.slice(i,i+50);for(let offset=0;;offset+=1000){const rr=await sb.from('parcelas_credito').select('pagamento_id').in('pagamento_id',lote).order('id').range(offset,offset+999);if(rr.error){document.getElementById('rFiltroInfo').textContent='Erro ao conferir vendas parceladas: '+rr.error.message;return;}for(const pc of rr.data||[])vendasParceladasIds.add(String(pc.pagamento_id));if((rr.data||[]).length<1000)break;}}
  const vendasPagasPeriodo=(vendasPagasResp.data||[]).filter(pg=>{
+   if(vendasParceladasIds.has(String(pg.id)))return false;
    const recebimento=pg.data_recebimento||pg.data_pagamento;
    return String(pg.status_recebimento||'').trim().toLowerCase()!=='pendente'&&recebimento>=start&&recebimento<=end&&(!busca||codigos.has(String(pg.aluno_codigo))||String(pg.aluno_codigo).toLocaleLowerCase('pt-BR').includes(busca));
  });
@@ -3064,6 +3102,7 @@ async function gerarRelatorioInterno(){
  }catch(_){/* Sem vínculo confirmado, mantém os lançamentos separados. */}
  const nomeAluno=codigo=>esc(alunos.find(a=>String(a.codigo)===String(codigo))?.nome||'Aluno não localizado');
  parcelasPrimeirasVirtuais.forEach(x=>pagamentosComParcelas.add(Number(x.pagamento_id)));
+
  const linhasOriginais=payments.filter(x=>!pagamentosComParcelas.has(Number(x.id))&&!matriculasAgrupadas.has(String(x.id))).map(x=>{
    const matricula=gruposMatricula.get(String(x.id));
    const valorExibido=Number(x.valor_total||0)+(matricula?Number(matricula.valor_total||0):0);
@@ -3071,7 +3110,7 @@ async function gerarRelatorioInterno(){
    const formasTotais=new Map();
    for(const f of formasExibidas){const nome=formaBR(f.forma_pagamento);formasTotais.set(nome,(formasTotais.get(nome)||0)+Number(f.valor||0));}
    const formaTexto=[...formasTotais].map(([nome])=>esc(nome)).join(' + ')||'—';
-   const descricao=esc(String(x.tipo||'').toLowerCase()==='venda'?String(x.descricao||'').replace(/^(.+?)\s+x\s*(\d+)$/i,(_,produto,qtd)=>`${qtd} x ${produto}`):x.descricao)+(matricula?' + Taxa de matrícula':Number(x.taxa_matricula_valor||0)>0&&x.tipo==='mensalidade'?' + Taxa de matrícula':'');
+   const descricao=esc(String(x.tipo||'').toLowerCase()==='venda'?descricaoVendaLancamento(x.descricao):x.descricao)+(matricula?' + Taxa de matrícula':Number(x.taxa_matricula_valor||0)>0&&x.tipo==='mensalidade'?' + Taxa de matrícula':'');
    // Um único controle visual; as ações permanecem individuais para evitar exclusão parcial acidental.
    const acoes=matricula
      ? `<button type="button" class="secondary" onclick="gerenciarLancamentoAgrupado(${Number(x.id)},${Number(matricula.id)},'editar')">Editar</button> <button type="button" class="danger" onclick="gerenciarLancamentoAgrupado(${Number(x.id)},${Number(matricula.id)},'excluir')">Excluir</button>`
@@ -3085,14 +3124,14 @@ async function gerarRelatorioInterno(){
   const planoPorPagamento=new Map(payments.map(x=>[Number(x.id),x]));
   const idsPlanos=[...new Set(parcelasLancadas.map(x=>Number(x.pagamento_id)).filter(id=>Number.isSafeInteger(id)&&!planoPorPagamento.has(id)))];
   for(let i=0;i<idsPlanos.length;i+=100){
-    const rp=await sb.from('Pagamentos').select('id,descricao,taxa_matricula_valor').in('id',idsPlanos.slice(i,i+100));
+    const rp=await sb.from('Pagamentos').select('id,tipo,descricao,taxa_matricula_valor').in('id',idsPlanos.slice(i,i+100));
     if(!rp.error)(rp.data||[]).forEach(x=>planoPorPagamento.set(Number(x.id),x));
   }
   const linhasParceladas=parcelasLancadas.map(x=>{
     const pg=planoPorPagamento.get(Number(x.pagamento_id));
-    const plano=pg?(String(pg.descricao||'Plano')+(Number(pg.taxa_matricula_valor||0)>0?' + Taxa de matrícula':'')):'Plano não identificado';
+    const plano=pg?((String(pg.tipo||'').toLowerCase()==='venda'?descricaoVendaLancamento(pg.descricao):String(pg.descricao||'Plano'))+(Number(pg.taxa_matricula_valor||0)>0?' + Taxa de matrícula':'')):'Plano não identificado';
     const parcelaTexto=`${Number(x.numero_parcela)}/${Number(x.total_parcelas)}`;
-    return {data:x.data_prevista,html:`<tr><td>${dataBR(x.data_prevista)}</td><td>${esc(x.aluno_codigo)} — ${nomeAluno(x.aluno_codigo)}</td><td>Mensalidade</td><td>${esc(plano)}</td><td>${money(x.valor)}</td><td>Crédito parcelado</td><td>${parcelaTexto}</td><td><button type="button" class="secondary" onclick="editarPlanoParceladoSeguro(${Number(x.pagamento_id)})">Editar</button> <button type="button" class="danger" onclick="excluirPlanoParceladoSeguro(${Number(x.pagamento_id)})">Excluir</button></td></tr>`};
+    return {data:x.data_prevista,html:`<tr><td>${dataBR(x.data_prevista)}</td><td>${esc(x.aluno_codigo)} — ${nomeAluno(x.aluno_codigo)}</td><td>${esc(pg?tipoBR(pg.tipo):'Não identificado')}</td><td>${esc(plano)}</td><td>${money(x.valor)}</td><td>Crédito parcelado</td><td>${parcelaTexto}</td><td>${pg&&String(pg.tipo).toLowerCase()==='mensalidade'?`<button type="button" class="secondary" onclick="editarPlanoParceladoSeguro(${Number(x.pagamento_id)})">Editar</button> <button type="button" class="danger" onclick="excluirPlanoParceladoSeguro(${Number(x.pagamento_id)})">Excluir</button>`:pg&&String(pg.tipo).toLowerCase()==='venda'?`<button type="button" class="secondary" onclick="editarPlanoParceladoSeguro(${Number(x.pagamento_id)})">Editar</button> <button type="button" class="danger" onclick="excluirVendaParceladaC3(${Number(x.pagamento_id)})">Excluir</button>`:pg&&['avaliação','avaliacao'].includes(String(pg.tipo).trim().toLowerCase())?`<button type="button" class="secondary" onclick="editarPlanoParceladoSeguro(${Number(x.pagamento_id)})">Editar</button> <button type="button" class="danger" onclick="excluirAvaliacaoParceladaC4(${Number(x.pagamento_id)})">Excluir</button>`:'—'}</td></tr>`};
   });
  const linhasWellHub=busca||wh.error?[]:(wh.data||[]).map(x=>({data:x.data_recebimento,html:`<tr><td>${dataBR(x.data_recebimento)}</td><td>GymPass / WellHub</td><td>Repasse</td><td>${esc(formatarCompetenciaWellHub(x.competencia))}</td><td>${money(x.valor_recebido)}</td><td>${esc(formaBR(x.forma_pagamento)||'Não informada')}</td><td>Única</td><td>${whAcoes(x)}</td></tr>`}));
  document.getElementById('rList').innerHTML=[...linhasOriginais,...linhasParceladas,...linhasWellHub].sort((a,b)=>b.data.localeCompare(a.data)).map(x=>x.html).join('');
@@ -3136,6 +3175,11 @@ async function gerarRelatorioInterno(){
   });
   const pagamentosImediatosCorrigidos=formasCaixaValidas.reduce((v,f)=>v+Number(f.valor||0),0)+totalVendasRecebidas;
  const totalRecebidoParcelas=recebidasFiltradas.reduce((v,x)=>v+Number(x.valor||0),0);
+ meth={};
+ for(const f of forms){const pg=pagamentosPorIdCaixa.get(String(f.pagamento_id));if(!pg||String(pg.status_recebimento).toLowerCase()==='pendente'||formaParcelada(f)||pagamentosComParcelas.has(Number(f.pagamento_id))||formasRecebidasForaSet.has(String(f.pagamento_id)))continue;const k=formaBR(f.forma_pagamento);meth[k]=(meth[k]||0)+Number(f.valor||0);}
+ if(totalRecebidoParcelas)meth[formaBR('Crédito parcelado')]=totalRecebidoParcelas;
+ if(!busca&&!wh.error)for(const x of wh.data||[]){const k=formaBR(x.forma_pagamento)||'Não informada — WellHub';meth[k]=(meth[k]||0)+Number(x.valor_recebido||0);}
+ document.getElementById('rMethods').innerHTML=Object.entries(meth).map(([k,v])=>`<div style="display:flex;justify-content:space-between;max-width:450px"><span>${esc(k)}</span><b>${money(v)}</b></div>`).join('')||'Nenhum pagamento no período.';
  const totalPrevisto=previstasFiltradas.reduce((v,x)=>v+Number(x.valor||0),0);
  document.getElementById('rRegistrado').textContent=money(total);
  document.getElementById('rEfetivo').textContent=money(pagamentosImediatosCorrigidos+totalRecebidoParcelas);
@@ -3206,7 +3250,7 @@ async function gerarRelatorioInterno(){
    // Cada registro de parcelas_credito é uma mensalidade parcelada. Se o
    // pagamento de origem não puder ser recuperado, preservar a classificação
    // da parcela pelo aluno, sem inventar uma taxa de matrícula.
-   const origem=pg||{tipo:'mensalidade',aluno_codigo:parcela.aluno_codigo};
+   const origem=pg; if(!origem)continue;
    const n=Number(parcela.total_parcelas||0);
    const taxaTotal=Number(pg?.taxa_matricula_valor||0);
    // Rateio em centavos; o último lançamento absorve eventual arredondamento.
@@ -3216,7 +3260,7 @@ async function gerarRelatorioInterno(){
      ?Math.floor(taxaCentavos/n)+(indice<=taxaCentavos%n?1:0):0;
    const taxaParcela=Math.min(valor,taxaCentavosParcela/100);
    if(taxaParcela>0)categoriasRecebidas.taxa+=taxaParcela;
-   somarCategoria({...origem,tipo:'mensalidade'},valor-taxaParcela);
+   somarCategoria(origem,valor-taxaParcela);
  }
  document.getElementById('rMens').textContent=erroCategoriasAlunos?'Conferir cadastro':money(categoriasRecebidas.transito);
  document.getElementById('rPersonal').textContent=erroCategoriasAlunos?'Conferir cadastro':money(categoriasRecebidas.personal);
@@ -3234,7 +3278,11 @@ async function gerarRelatorioInterno(){
  }
 
  document.getElementById('rVendas').textContent=money(categoriasRecebidas.venda);
- document.getElementById('rLucroBruto').textContent=estoqueErro?'Indisponível':money(totalVendasRecebidas-custoVendido);
+ const parcelasVenda=recebidasFiltradas.filter(pc=>tipoFinanceiro(origemParcelas.get(String(pc.pagamento_id))?.tipo)==='venda');
+ const idsCustoParcelado=[...new Set(parcelasVenda.map(pc=>pc.pagamento_id))];
+ for(let i=0;i<idsCustoParcelado.length;i+=100){const rr=await sb.from('movimentos_estoque').select('pagamento_id,quantidade,custo_unitario').eq('tipo','Venda').in('pagamento_id',idsCustoParcelado.slice(i,i+100));if(rr.error){estoqueErro=rr.error;break;}const custos=new Map();for(const m of rr.data||[]){const k=String(m.pagamento_id);custos.set(k,(custos.get(k)||0)+Math.abs(Number(m.quantidade))*Number(m.custo_unitario));}for(const pc of parcelasVenda){const k=String(pc.pagamento_id);if(!custos.has(k))continue;const pg=origemParcelas.get(k), total=Number(pg.valor_total);if(total>0)custoVendido+=custos.get(k)*Number(pc.valor)/total;}}
+ document.getElementById('rCustoVendas').textContent=estoqueErro?'Indisponível':money(custoVendido);
+ document.getElementById('rLucroBruto').textContent=estoqueErro?'Indisponível':money(categoriasRecebidas.venda-custoVendido);
  document.getElementById('rAv').textContent=money(categoriasRecebidas.avaliacao);
  
  const whTotal=(wh.data||[]).reduce((t,r)=>t+Number(r.valor_recebido||0),0);
@@ -3343,7 +3391,7 @@ async function consultarExtrato(){
  const resumoParcelas=document.getElementById('exParcelasResumo');
  const linhasParcelas=document.getElementById('exParcelasLinhas');
  resumoParcelas.textContent=parcelas.length?`${parcelas.length} parcela(s) vinculada(s) aos pagamentos do período. Datas previstas não significam repasse recebido.`:'Nenhum parcelamento vinculado aos pagamentos deste período.';
- linhasParcelas.innerHTML=pagamentos.flatMap(p=>(parcelasPorPagamento.get(p.id)||[]).sort((a,b)=>a.numero_parcela-b.numero_parcela).map(pc=>`<tr><td>${esc(p.descricao||tipoBR(p.tipo))} (#${p.id})</td><td>${Number(pc.numero_parcela)}/${Number(pc.total_parcelas)}</td><td>${dataBR(pc.data_prevista)}</td><td>${money(pc.valor)}</td><td>${esc(pc.status||'—')}${pc.data_recebida?' — '+dataBR(pc.data_recebida):''}</td></tr>`)).join('')||'<tr><td colspan="5">Nenhuma parcela encontrada.</td></tr>';
+ linhasParcelas.innerHTML=pagamentos.flatMap(p=>(parcelasPorPagamento.get(p.id)||[]).sort((a,b)=>a.numero_parcela-b.numero_parcela).map(pc=>`<tr><td>${esc(String(p.tipo).toLowerCase()==='venda'?descricaoVendaLancamento(p.descricao):p.descricao||tipoBR(p.tipo))} (#${p.id})</td><td>${Number(pc.numero_parcela)}/${Number(pc.total_parcelas)}</td><td>${dataBR(pc.data_prevista)}</td><td>${money(pc.valor)}</td><td>${esc(pc.status||'—')}${pc.data_recebida?' — '+dataBR(pc.data_recebida):''}</td></tr>`)).join('')||'<tr><td colspan="5">Nenhuma parcela encontrada.</td></tr>';
  const soma=arr=>arr.reduce((v,x)=>v+Number(x.valor_total||0),0);
  document.getElementById('exAlunoTitulo').textContent=String(aluno.codigo)+' — '+String(aluno.nome||'');
  document.getElementById('exTotal').textContent=money(soma(pagamentos));
@@ -3353,7 +3401,7 @@ async function consultarExtrato(){
  document.getElementById('exAval').textContent=money(soma(pagamentos.filter(x=>x.tipo==='avaliacao')));
  const porForma={};for(const f of formas)porForma[f.forma_pagamento]=(porForma[f.forma_pagamento]||0)+Number(f.valor||0);
  document.getElementById('exFormas').innerHTML=Object.entries(porForma).map(([nome,v])=>`<div>${esc(formaBR(nome))}: <b>${money(v)}</b></div>`).join('')||'Nenhuma forma de pagamento registrada.';
- document.getElementById('exLinhas').innerHTML=pagamentos.map(x=>`<tr><td>${dataBR(x.data_pagamento)}</td><td>${esc(tipoBR(x.tipo))}</td><td>${esc(x.descricao||'—')}${Number(x.taxa_matricula_valor||0)>0&&x.tipo==='mensalidade'?' + Taxa de matrícula '+money(x.taxa_matricula_valor):''}</td><td>${money(x.valor_total)}</td><td>${(formas.filter(f=>f.pagamento_id===x.id).map(f=>esc(formaBR(f.forma_pagamento))+' '+money(f.valor)).join(' + ')||(parcelasPorPagamento.has(x.id)?'Crédito parcelado ('+parcelasPorPagamento.get(x.id).length+'x)':'—'))}</td></tr>`).join('')||'<tr><td colspan="5">Nenhum pagamento encontrado neste período.</td></tr>';
+ document.getElementById('exLinhas').innerHTML=pagamentos.map(x=>`<tr><td>${dataBR(x.data_pagamento)}</td><td>${esc(tipoBR(x.tipo))}</td><td>${esc(String(x.tipo).toLowerCase()==='venda'?descricaoVendaLancamento(x.descricao):x.descricao||'—')}${Number(x.taxa_matricula_valor||0)>0&&x.tipo==='mensalidade'?' + Taxa de matrícula '+money(x.taxa_matricula_valor):''}</td><td>${money(x.valor_total)}</td><td>${(formas.filter(f=>f.pagamento_id===x.id).map(f=>esc(formaBR(f.forma_pagamento))+' '+money(f.valor)).join(' + ')||(parcelasPorPagamento.has(x.id)?'Crédito parcelado ('+parcelasPorPagamento.get(x.id).length+'x)':'—'))}</td></tr>`).join('')||'<tr><td colspan="5">Nenhum pagamento encontrado neste período.</td></tr>';
    // Teste 30 — Etapa 2: consulta somente leitura dos check-ins no extrato individual.
   const gymSecao=document.getElementById('exGymSecao');
   gymSecao.classList.add('hidden');
@@ -3407,7 +3455,7 @@ function entrarBoasVindas(){
  <div id="int24VendasArea" class="int-section hidden"><div id="int24VendaItens"></div><button type="button" class="secondary" onclick="int24AddItem('venda')">+ Adicionar outro produto</button></div>
  <div id="int24AvaliacoesArea" class="int-section hidden"><div id="int24AvaliacaoItens"></div><button type="button" class="secondary" onclick="int24AddItem('avaliacao')">+ Adicionar outra avaliação</button></div>
  <div id="int24TaxaModal" style="position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:99999;display:none;align-items:center;justify-content:center;padding:16px"><div style="background:#fff;color:#1b2935;border-radius:12px;padding:24px;max-width:460px;width:100%;box-shadow:0 12px 40px #0005"><h3>Como deseja cobrar a taxa de matrícula?</h3><p>Escolha como receber os R$ 20,00.</p><label style="display:block;padding:12px;border:1px solid #ccc;border-radius:8px;margin:8px 0"><input type="radio" name="int24ModoTaxa" value="vista" checked style="width:auto;margin-right:8px" onchange="int24TaxaRadio()">À vista, separadamente</label><label style="display:block;padding:12px;border:1px solid #ccc;border-radius:8px;margin:8px 0"><input type="radio" name="int24ModoTaxa" value="junto" style="width:auto;margin-right:8px" onchange="int24TaxaRadio()">Parcelar junto com o plano</label><div id="int24TaxaVista"><label>Forma de pagamento da matrícula</label><select id="int24TaxaForma"><option value="">Selecione</option><option>Dinheiro</option><option>PIX (Academia)</option><option>PIX (Eliane)</option><option>PIX (Stéfano)</option><option>Débito</option><option>Crédito</option><option>Outra</option></select></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button type="button" class="secondary" onclick="int24TaxaCancelar()">Cancelar</button><button type="button" class="primary" onclick="int24TaxaAplicar()">Continuar</button></div></div></div>
- <div id="int24Resumo" class="result hidden"></div><p class="muted" style="margin-top:12px">Confira os detalhes antes de registrar. A gravação só será liberada após a validação do contrato de dados do Supabase.</p>
+ <div id="c2Pendentes" class="int-section hidden"></div><div id="int24Resumo" class="result hidden"></div><p class="muted" style="margin-top:12px">Confira os detalhes antes de registrar. A gravação só será liberada após a validação do contrato de dados do Supabase.</p>
  <div class="int-final-actions"><button type="button" class="primary" onclick="int24Conferir()">CONFERIR PAGAMENTO</button> <button type="button" class="secondary" onclick="int29CancelarAtendimento()">CANCELAR ATENDIMENTO</button></div><div id="int24Conferencia" class="status hidden"></div>`;
  area.parentNode.insertBefore(panel,area);
  // Etapa 9: somente navegação visual. As rotinas financeiras e de check-in permanecem originais.
@@ -3424,6 +3472,30 @@ function entrarBoasVindas(){
   }
  });
  mo.observe(ops,{attributes:true,attributeFilter:['class']});
+ let c2Rows=[],c2Code='',c2Seq=0;
+ const c2Forms=['Dinheiro','PIX (Academia)','PIX (Eliane)','PIX (Stéfano)','Débito','Crédito'];
+ const c2Box=document.getElementById('c2Pendentes');
+ const c2Selected=()=>c2Rows.filter(x=>x.checked);
+ const c2Nome=descricaoVendaLancamento;
+ function c2Totals(){const n=c2Selected().reduce((a,x)=>a+Number(x.valor_total),0);const el=document.getElementById('c2Total');if(el)el.textContent=money(n);const f=document.getElementById('c2Forma');if(f)f.disabled=!c2Selected().length;const all=document.getElementById('c2All');if(all){all.checked=c2Rows.every(x=>x.checked);all.indeterminate=c2Selected().length>0&&!all.checked;}}
+ function c2Render(){
+  c2Box.classList.toggle('hidden',!c2Rows.length);
+  c2Box.innerHTML=c2Rows.length?`<h3>Produtos em aberto (${c2Rows.length})</h3><div class="c2-total"><b>Total em aberto</b><b>${money(c2Rows.reduce((a,x)=>a+Number(x.valor_total),0))}</b></div><label class="c2-check"><input type="checkbox" id="c2All"> Selecionar todos</label>`+c2Rows.map((x,i)=>`<label class="c2-check c2-item"><input type="checkbox" data-c2="${i}" ${x.checked?'checked':''}><span class="c2-desc"><b>${esc(c2Nome(x.descricao))}</b><small>Compra: ${dataBR(x.data_pagamento)} | Vencimento: ${dataBR(x.data_vencimento)}</small></span><b class="c2-value">${money(x.valor_total)}</b></label>`).join('')+'<div class="c2-total"><b>Total selecionado</b><b id="c2Total"></b></div><label for="c2Forma">Forma de pagamento dos produtos</label><select id="c2Forma"><option value="">Selecione</option>'+c2Forms.map(f=>`<option>${esc(f)}</option>`).join('')+'</select>':'';c2Totals();
+ }
+ c2Box.addEventListener('change',e=>{if(e.target.id==='c2All'){c2Rows.forEach(x=>x.checked=e.target.checked);c2Box.querySelectorAll('[data-c2]').forEach(x=>x.checked=e.target.checked);}else if(e.target.dataset.c2!==undefined){c2Rows[Number(e.target.dataset.c2)].checked=e.target.checked;}c2Totals();int24Refresh(false);});
+ async function c2Load(){
+  const code=String(alunoAtendimento?.codigo||'');if(code===c2Code)return;c2Code=code;const seq=++c2Seq;c2Rows=[];c2Render();
+  if(!code)return;
+  try{const r=await sb.from('Pagamentos').select('id,descricao,valor_total,data_pagamento,data_vencimento,data_recebimento,status_recebimento,tipo').eq('aluno_codigo',code).not('data_vencimento','is',null).order('data_pagamento');if(r.error)throw r.error;
+   const rows=(r.data||[]).filter(x=>String(x.tipo).trim().toLowerCase()==='venda');const ids=rows.map(x=>x.id);let parcelas=[];if(ids.length){const q=await sb.from('parcelas_credito').select('pagamento_id').in('pagamento_id',ids);if(q.error)throw q.error;parcelas=q.data||[];}
+   if(seq!==c2Seq||String(alunoAtendimento?.codigo||'')!==code)return;
+   c2Rows=rows.filter(x=>x.status_recebimento==='Pendente'&&!x.data_recebimento&&!parcelas.some(p=>String(p.pagamento_id)===String(x.id))).map(x=>({...x,checked:false}));c2Render();
+   const shortcut=document.getElementById('c2Shortcut');shortcut?.remove();
+   if(c2Rows.length){const b=document.createElement('button');b.id='c2Shortcut';b.type='button';b.className='secondary';b.textContent='Produtos em aberto ('+c2Rows.length+') — '+money(c2Rows.reduce((a,x)=>a+Number(x.valor_total),0));b.onclick=()=>{panel.classList.remove('hidden');gymBox.classList.add('hidden');int24Refresh();};ops.appendChild(b);}
+   const old=document.getElementById('c2Historico');old?.remove();const recebidos=rows.filter(x=>x.status_recebimento==='Recebido'&&x.data_recebimento&&!parcelas.some(p=>String(p.pagamento_id)===String(x.id)));
+   if(recebidos.length){const h=document.createElement('details');h.id='c2Historico';h.innerHTML='<summary>Histórico de produtos pagos depois</summary>';const table=document.createElement('table');table.className='c2-history-table';table.innerHTML='<thead><tr><th>Recebimento</th><th>Compra</th><th>Produto</th><th>Valor</th><th>Ação</th></tr></thead><tbody></tbody>';h.appendChild(table);for(const x of recebidos.sort((a,b)=>String(b.data_recebimento).localeCompare(String(a.data_recebimento))||Number(b.id)-Number(a.id))){const b=document.createElement('button');b.type='button';b.className='danger';b.textContent='Estornar';b.onclick=async()=>{if(!confirm('Estornar somente o recebimento de '+money(x.valor_total)+'?'))return;if(!await confirmarSenhaAdministrador())return;b.disabled=true;try{const r=await sb.rpc('vitturi_estornar_venda_c2',{p_id:x.id,p_data:x.data_recebimento,p_valor:x.valor_total});if(r.error)throw r.error;alert('Recebimento estornado.');await loadAll();c2Code='';await c2Load();}catch(e){alert(e.message||e);}finally{b.disabled=false;}};const tr=table.tBodies[0].insertRow();for(const [label,value] of [['Recebimento',dataBR(x.data_recebimento)],['Compra',dataBR(x.data_pagamento)],['Produto',c2Nome(x.descricao)],['Valor',money(x.valor_total)]]){const td=tr.insertCell();td.dataset.c2Label=label;td.textContent=value;}tr.insertCell().appendChild(b);}ops.appendChild(h);}
+  }catch(e){if(seq===c2Seq){c2Box.classList.remove('hidden');c2Box.textContent='Não foi possível consultar produtos em aberto: '+(e.message||e);}}
+ }
  const originalBuscar=window.buscarAtendimento;
  window.buscarAtendimento=function(){
   const anterior=String(alunoAtendimento?.codigo||'');
@@ -3437,6 +3509,7 @@ function entrarBoasVindas(){
    for(const id of ['int24Plano','int24Vendas','int24Avaliacoes'])document.getElementById(id).checked=false;
   }
   document.getElementById('int24PlanoChoice').classList.toggle('hidden',!!alunoAtendimento&&ehAlunoWellHub(alunoAtendimento));
+  if(String(alunoAtendimento?.codigo||'')!==c2Code){document.getElementById('c2Shortcut')?.remove();document.getElementById('c2Historico')?.remove();c2Load();}
  };
  window.int29Abrir=async function(tipo){
   if(!alunoAtendimento)return;
@@ -3462,6 +3535,7 @@ function entrarBoasVindas(){
  };
  window.int29CancelarAtendimento=function(limparAluno=true){
   if(int28Busy)return;
+  c2Rows.forEach(x=>x.checked=false);c2Render();
   // Cancela o preenchimento atual e limpa a seleção do aluno, sem gravar nada.
   int28Pending=null;
   const conf=document.getElementById('int24Conferencia');
@@ -3589,6 +3663,7 @@ function entrarBoasVindas(){
    if(rebuild){const pay=document.getElementById(`int24pays-${tipo}-${i}`);if(pay)pay.innerHTML=payHtml(tipo,i,item)}
    if(document.getElementById(tipo==='venda'?'int24Vendas':'int24Avaliacoes').checked){if(item.modo==='agora')now+=value;else later+=value}
   });
+  now+=c2Selected().reduce((a,x)=>a+Number(x.valor_total),0);
   const resumo=document.getElementById('int24Resumo');resumo.classList.toggle('hidden',!(now||later));resumo.innerHTML=`<b>Resumo do atendimento</b><div>Pagar agora: ${money(now)}</div><div>Pagar depois: ${money(later)}</div><div>Total: <b>${money(now+later)}</b></div>`;
  };
  // Teste 28, etapa 2: confirmação transacional via RPC V17.
@@ -3617,7 +3692,7 @@ function entrarBoasVindas(){
   const data=document.getElementById('pData').value;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(data||''))throw Error('Informe a data do atendimento.');
   const enabled={plano:document.getElementById('int24Plano').checked,venda:document.getElementById('int24Vendas').checked,avaliacao:document.getElementById('int24Avaliacoes').checked};
-  if(!Object.values(enabled).some(Boolean))throw Error('Selecione Plano, Vendas ou Avaliações.');
+  if(!Object.values(enabled).some(Boolean)&&!c2Selected().length)throw Error('Selecione Plano, Vendas, Avaliações ou produtos em aberto.');
   const payload={aluno_codigo:String(alunoAtendimento.codigo),data_atendimento:data,total:0,plano:null,taxa_matricula:null,parcelamento:null,itens:[]};
   const lines=[];let totalC=0;
   if(enabled.plano){
@@ -3689,10 +3764,11 @@ function entrarBoasVindas(){
     if(formas.some(f=>f.forma==='Crédito parcelado'))throw Error('Crédito parcelado em vendas e avaliações não é aceito nesta gravação.');
     payload.itens.push({tipo,cadastro_id:Number(x.id),quantidade:qtd,valor_total:valor,recebimento:item.modo,vencimento:item.modo==='depois'?item.venc:null,formas});
     totalC+=int28Cents(valor);
-    lines.push('<div><b>'+(tipo==='venda'?'Venda':'Avaliação')+':</b> '+esc(x.nome)+(tipo==='venda'?' x'+qtd:'')+' — '+money(valor)+'</div>');
+    lines.push('<div><b>'+(tipo==='venda'?'Venda':'Avaliação')+':</b> '+esc(tipo==='venda'?descricaoVendaLancamento(x.nome,qtd):x.nome)+' — '+money(valor)+'</div>');
     lines.push('<div class="muted">'+(item.modo==='depois'?'Pagar depois — '+dataBR(item.venc):'Pagar agora — '+formas.map(f=>esc(f.forma)+' '+money(f.valor)).join(' + '))+'</div>');
    }
   }
+  if(c2Selected().length){const forma=document.getElementById('c2Forma')?.value;if(!c2Forms.includes(forma))throw Error('Selecione a forma de pagamento dos produtos em aberto.');payload.recebimentos=c2Selected().map(x=>({id:x.id,valor:Number(x.valor_total),forma}));for(const x of c2Selected()){totalC+=int28Cents(x.valor_total);lines.push('<div><b>Receber produto pendente:</b> '+esc(c2Nome(x.descricao))+' — '+money(x.valor_total)+' — '+esc(forma)+'</div>');}}
   payload.total=totalC/100;
   return {payload,lines};
  }
@@ -3705,7 +3781,7 @@ function entrarBoasVindas(){
   int28Busy=true;
   box.innerHTML='<h3>Conferência de Pagamento</h3><p><b>Aluno:</b> '+esc(alunoAtendimento.nome)+' ('+esc(alunoAtendimento.codigo)+')</p><p><b>Data:</b> '+dataBR(data.payload.data_atendimento)+'</p>'+data.lines.join('')+'<p><b>Total: '+money(data.payload.total)+'</b></p><p id="int28Status">Validando no Supabase, sem gravar...</p>';
   try{
-   const result=await sb.rpc('vitturi_confirmar_atendimento_v17',{p_atendimento:data.payload,p_chave:int28UUID(),p_simular:true});
+   const result=await sb.rpc('vitturi_atendimento_c2',{p_atendimento:data.payload,p_chave:int28UUID(),p_simular:true});
    if(result.error)throw result.error;
    if(!result.data?.ok||result.data?.modo!=='SIMULACAO_V17')throw Error('O Supabase não confirmou a simulação V17.');
    const chave=int28UUID();int28Pending={...data,chave,aluno:data.payload.aluno_codigo};
@@ -3747,7 +3823,7 @@ function entrarBoasVindas(){
   int28Busy=true;const btn=document.getElementById('int28Confirmar');btn.disabled=true;
   const status=document.getElementById('int28Status');status.textContent='Gravando atendimento no Supabase. Não feche esta página.';
   try{
-   const r=await sb.rpc('vitturi_confirmar_atendimento_v17',{p_atendimento:pending.payload,p_chave:pending.chave,p_simular:false});
+   const r=await sb.rpc('vitturi_atendimento_c2',{p_atendimento:pending.payload,p_chave:pending.chave,p_simular:false});
    if(r.error)throw r.error;
    if(!r.data?.ok||!['GRAVADO','JA_REGISTRADO'].includes(r.data?.modo))throw Error('Resposta inesperada do Supabase. Confira os lançamentos antes de tentar novamente.');
    status.textContent=r.data.modo==='JA_REGISTRADO'?'Atendimento já registrado anteriormente. Nenhuma duplicação realizada.':'Atendimento registrado com sucesso!';
@@ -3758,6 +3834,7 @@ function entrarBoasVindas(){
    const fechar=document.createElement('button');fechar.type='button';fechar.className='primary';
    fechar.textContent='FECHAR / NOVO ATENDIMENTO';fechar.onclick=()=>int28NovoAtendimento();
    const acoesFinais=document.createElement('div');acoesFinais.style.cssText='display:flex;justify-content:center;margin-top:14px';acoesFinais.appendChild(fechar);box.appendChild(acoesFinais);
+   c2Code='';c2Rows=[];c2Render();
    try{await loadAll();}catch(e){console.warn('Atendimento gravado; atualização de tela pendente:',e);}
   }catch(e){status.className='error';status.textContent='Não foi possível confirmar o resultado: '+(e.message||e)+'. Se houve falha de conexão, confira os lançamentos antes de tentar novamente.';btn.disabled=false;}
   finally{int28Busy=false;}
